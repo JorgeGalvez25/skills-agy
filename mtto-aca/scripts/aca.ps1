@@ -4,6 +4,7 @@ param(
   [Parameter(Mandatory)][string]$Titulo,
   [Parameter(Mandatory)][string]$Desarrollador,
   [string]$Imagen,
+  [string]$Solicitante,
   [switch]$SoloCorreo
 )
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,8 @@ $procesos = 'C:\Users\jorge\Dropbox\MTTO\ReportesMTTO\CambiosProceso.xlsm'
 # Colaboradores (nombre -> correo) y copia del correo: mtto-comun\equipo.json
 . (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'mtto-comun\equipo.ps1')
 $cc = $MttoDatos.ccAsignacion
+# Copia también al solicitante de soporte (correo)
+if ($Solicitante) { $cc = "$cc; $Solicitante" }
 $colaboradores = [ordered]@{}
 foreach ($p in $MttoEquipo) { $colaboradores[$p.nombre] = $p.correo }
 

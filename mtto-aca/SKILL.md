@@ -1,6 +1,6 @@
 ---
 name: mtto-aca
-description: Asigna y registra una solicitud de cambio nueva de Mantenimiento a partir del TT##### (los datos salen de VTiger) o de la captura del caso en VTiger (Id Caso TT#####, Título, Asignado a). Agrega el cambio a CambiosProceso.xlsm con los valores por omisión, deja en Outlook el borrador "TT##### ACA" para el colaborador asignado, con copia a Diana y la captura incrustada (o una imagen del caso generada desde VTiger), y con aprobación de Jorge pasa el caso a Codificando o Analizando en VTiger. Usar cuando digan "/mtto-aca", "asigna este cambio", "registra el cambio", "haz el ACA", "asignación de actividad de cambio" o adjunten la captura de un caso de VTiger de clase Proyectos para asignarlo.
+description: Asigna y registra una solicitud de cambio nueva de Mantenimiento a partir del TT##### (los datos salen de VTiger) o de la captura del caso en VTiger (Id Caso TT#####, Título, Asignado a). Agrega el cambio a CambiosProceso.xlsm con los valores por omisión, deja en Outlook el borrador "TT##### ACA" para el colaborador asignado, con copia a Diana y al solicitante de soporte y la captura incrustada (o una imagen del caso generada desde VTiger), y con aprobación de Jorge pasa el caso a Codificando o Analizando en VTiger. Usar cuando digan "/mtto-aca", "asigna este cambio", "registra el cambio", "haz el ACA", "asignación de actividad de cambio" o adjunten la captura de un caso de VTiger de clase Proyectos para asignarlo.
 argument-hint: "TT##### [colaborador] | [captura del caso de VTiger]"
 ---
 
@@ -25,10 +25,12 @@ node "C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js" caso TT#####
 | TT | `Caso (ticket_no)` | `-TT` |
 | Título | `Título (ticket_title)`, tal cual (p. ej. `TT107494 -EL TREBOL-PANEL CLIENTE-AÑADIR CAMPO FECHA DE PAGO REPORTE DE ABONOS`) | `-Titulo` |
 | Desarrollador | El que dé Jorge; si no, `asignado` de VTiger si es del equipo; si no, el "Asignado a" de la captura | `-Desarrollador` |
+| Solicitante | Correo (`email1`) del `asignado` del ticket de soporte (`soporte` del resultado; si no hay, `Solicitante (cf_875)`), con `vtiger.js query "SELECT email1 FROM Users WHERE first_name='Jose' AND last_name='Corral'"` | `-Solicitante` |
 
 - Verifica que sea un Cambio (`Tipo (cf_867)`) de clase Proyectos; si no, díselo a Jorge antes de seguir.
 - Si VTiger falla y hay captura, toma los datos de la imagen (respeta mayúsculas, guiones, espacios y acentos/Ñ; si algo no se lee, pregunta). Sin VTiger ni captura, pide la captura.
 - Si no queda claro a quién se asigna (VTiger lo tiene en Melissa Virtual u otra persona fuera del equipo y Jorge no lo dijo), pregúntalo.
+- Si no encuentras el correo del solicitante, díselo a Jorge y sigue sin `-Solicitante`.
 - Con varios casos, procesa cada uno por separado.
 
 ## Paso 2 — Mover el caso en VTiger (con aprobación)
@@ -47,7 +49,7 @@ Si el caso ya está en Codificando con ese colaborador, no hace falta moverlo. S
 ## Paso 3 — Ejecutar
 
 ```powershell
-& 'C:\Users\jorge\.gemini\config\skills\mtto-aca\scripts\aca.ps1' -TT TT107494 -Titulo 'TT107494 -EL TREBOL-PANEL CLIENTE-AÑADIR CAMPO FECHA DE PAGO REPORTE DE ABONOS' -Desarrollador 'Martin Reyes' [-Imagen '<ruta de la captura>']
+& 'C:\Users\jorge\.gemini\config\skills\mtto-aca\scripts\aca.ps1' -TT TT107494 -Titulo 'TT107494 -EL TREBOL-PANEL CLIENTE-AÑADIR CAMPO FECHA DE PAGO REPORTE DE ABONOS' -Desarrollador 'Martin Reyes' -Solicitante 'josecorral@igas.com.mx' [-Imagen '<ruta de la captura>']
 ```
 
 Usa la herramienta PowerShell con un timeout amplio (unos 120000 ms). Si el título lleva comillas simples, duplícalas.
@@ -57,7 +59,7 @@ El script:
 
 1. **Agrega una fila al final de `Tabla1`** con: ID, Descripción (título), Desarrollador (nombre con acentos, como en la tabla), `Estatus = Proceso`, `Interno` vacío, `Autorizado = No`, `SCRUM = No`, `Cobrado = 0%` y `Fecha asignación` = hoy (columna I, la usa `/mtto-rendimiento`). Reacomoda `Tabla2` (rangos de descuento) para que siempre queden dos filas vacías entre ella y `Tabla1`. Guarda el `.xlsm` (conserva macros).
 2. **Deja el borrador en Outlook** (Borradores, **no lo envía**):
-   - **Para:** `<usuario>@igas.com.mx` del colaborador. **CC:** `dianagonzalez@imagensoft.com.mx`.
+   - **Para:** `<usuario>@igas.com.mx` del colaborador. **CC:** `dianagonzalez@imagensoft.com.mx` y el solicitante de soporte (`-Solicitante`).
    - **Asunto:** `TT##### ACA`.
    - **Cuerpo:** `<Nombre> buen día, favor de darle seguimiento a la siguiente solicitud de cambio.` (`buenas tardes` desde las 12:00), la captura incrustada (sin captura, una imagen del encabezado del caso como lo muestra VTiger, generada con `vtiger.js vista`, con la misma sombra) y la firma de Jorge.
    - Si ya había un borrador con ese asunto, lo reemplaza.
@@ -71,4 +73,4 @@ Los colaboradores, sus correos y la copia salen de `C:\Users\jorge\.gemini\confi
 
 ## Paso 4 — Entregar (en el chat, breve)
 
-TT, título registrado, desarrollador, fila de CambiosProceso, que el borrador `TT##### ACA` está en Outlook listo para revisar y enviar, y el estatus que quedó en VTiger (o que no se movió).
+TT, título registrado, desarrollador, solicitante en copia, fila de CambiosProceso, que el borrador `TT##### ACA` está en Outlook listo para revisar y enviar, y el estatus que quedó en VTiger (o que no se movió).
