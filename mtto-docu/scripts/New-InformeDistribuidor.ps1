@@ -7,8 +7,8 @@
   Usa Word (COM) con Documents.Add(plantilla): crea un documento nuevo basado en la plantilla,
   llena encabezado, tabla principal, fecha, complejidad, casillas de BD, configuraciones
   especiales (con scripts .sql incrustados como icono) y el detalle por opción de menú.
-  Las capturas de pantalla quedan como marcadores [CAPTURA: ...] resaltados en amarillo
-  para que el desarrollador las sustituya.
+  Si un paso trae "imagen" (PNG de /mtto-capturas), se inserta la imagen; si no, la captura
+  queda como marcador [CAPTURA: ...] resaltado en amarillo para que el desarrollador la sustituya.
 
 .PARAMETER Datos
   Ruta del JSON con el contenido (ver referencias/informe.ejemplo.json).
@@ -189,7 +189,9 @@ try {
     foreach ($paso in @($item.pasos)) {
       if ($paso -is [string]) { $lineas += $paso; continue }
       if ($paso.texto) { $lineas += "$($paso.texto)" }
-      if ($paso.captura) { $lineas += "[CAPTURA: $($paso.captura)]" }
+      if ($paso.imagen -and (Test-Path -LiteralPath $paso.imagen)) { $lineas += "[IMAGEN: $($paso.imagen)]" }
+      elseif ($paso.imagen) { $pendientes.Add("Imagen no encontrada, quedó el marcador: $($paso.imagen)"); $lineas += "[CAPTURA: $($paso.captura)]" }
+      elseif ($paso.captura) { $lineas += "[CAPTURA: $($paso.captura)]" }
     }
     $r3 = $b[2].Range.Duplicate; $r3.MoveEnd(1, -1) | Out-Null
     $r3.Text = ($lineas -join "`r")
@@ -197,6 +199,17 @@ try {
     # P1 opción del menú
     $r1 = Find-InRange $b[0].Range '<Indicar en que opción del menú del sistema se realizó '
     if ($r1) { $r1.MoveEndUntil('>') | Out-Null; $r1.MoveEnd(1, 1) | Out-Null; $r1.Text = "$($item.opcionMenu)" }
+  }
+  Write-Verbose "Insertando imágenes"
+  # Las imágenes se ajustan al ancho útil de la página.
+  $ancho = $doc.PageSetup.PageWidth - $doc.PageSetup.LeftMargin - $doc.PageSetup.RightMargin
+  $marcas = @(); foreach ($p in $doc.Paragraphs) { if ($p.Range.Text.StartsWith('[IMAGEN: ')) { $marcas += $p } }
+  foreach ($p in $marcas) {
+    $r = $p.Range.Duplicate; $r.MoveEnd(1, -1) | Out-Null
+    [string]$img = $r.Text.Substring(9).TrimEnd(']')
+    $r.Text = ''
+    $s = $doc.InlineShapes.AddPicture($img, $false, $true, $r)
+    if ($s.Width -gt $ancho) { $s.LockAspectRatio = -1; $s.Width = $ancho }
   }
   Write-Verbose "Resaltando capturas"
   foreach ($p in $doc.Paragraphs) {
@@ -217,6 +230,7 @@ try {
   $doc.Close()
   Move-Item -LiteralPath $tmpDoc -Destination $d.archivoSalida
   Write-Host "Documento generado: $($d.archivoSalida)"
+  Write-Host "Imágenes insertadas: $($marcas.Count)"
   Write-Host "Capturas pendientes de pegar: $capturas"
   foreach ($p in $pendientes) { Write-Warning $p }
 } finally {

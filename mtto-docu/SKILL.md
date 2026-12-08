@@ -5,8 +5,12 @@ description: Estándar del departamento de mantenimiento para documentar una cor
 
 # Prompt estándar de documentación post-corrección (/mtto-docu)
 
-**Versión del estándar: 1.4 (16/10/2026)** · Responsable: jefe del departamento de mantenimiento.
+**Versión del estándar: 1.6 (07/12/2026)** · Responsable: jefe del departamento de mantenimiento.
 
+> Cambios de la 1.6: las capturas automáticas cubren también C# WinForms y páginas web; `mtto-capturas` se distribuye e instala junto con este estándar; entrada por pull request (`PR <número>`) o commit cuando la rama ya se borró.
+>
+> Cambios de la 1.5: capturas automáticas opcionales con `/mtto-capturas` (pasos 3 y 4) y campo `imagen` en los pasos del detalle, que el generador inserta en lugar del marcador.
+>
 > Cambios de la 1.4: el paso 2 delega en subagentes las búsquedas mecánicas y el contexto de las unidades grandes, para ahorrar tokens.
 >
 > Cambios de la 1.3: parámetro `-Rama`; detección de código pendiente de versionar (paso 1.1); ticket origen de soporte obligatorio en la revisión interna de las correcciones; datos propuestos desde la sesión.
@@ -21,8 +25,8 @@ la ruta. Tu trabajo es entregar **dos documentos** a partir de lo que realmente 
 Todos los desarrolladores deben obtener documentos con la misma estructura, el mismo tono y el mismo nivel de detalle. Sigue los pasos **en orden** y no te saltes ninguno.
 
 **Carpeta del estándar** (en este documento, `$STD`): `$env:USERPROFILE\.gemini\config\skills\mtto-docu`.
-La fuente oficial es la carpeta `mtto-docu` del repositorio de Git de las skills de Mantenimiento (`JorgeGalvez25/skills`):
-el estándar se edita solo ahí y cada desarrollador actualiza su copia desde ese repositorio (ya no desde SVN ni con `Instalar.ps1`).
+La fuente oficial es `C:\Proyecto Cambios y Correcciones a Productos 2026\00 Estandar Documentacion\skill\mtto-docu` (SVN): `Instalar.ps1` la vincula a esa ruta
+y cada desarrollador recibe la versión vigente con SVN Update.
 Si la carpeta no existe en esa ruta, usa la carpeta donde está este archivo. Contiene `scripts\`, `plantillas\` y `referencias\`.
 
 ## Reglas que no se negocian
@@ -40,11 +44,12 @@ Si la carpeta no existe en esa ruta, usa la carpeta donde está este archivo. Co
 ## Entrada
 
 ```
-/mtto-docu <ruta> [rama] [TT#####] [corrección|cambio] [texto del ticket o ruta a un archivo con él]
+/mtto-docu <ruta> [rama | PR <número>] [TT#####] [corrección|cambio] [texto del ticket o ruta a un archivo con él]
 ```
 
 - `<ruta>`: carpeta de un repo (p. ej. `C:\Rama Azure\Imagen Ib Gas`) o la raíz que contiene todos los repos (`C:\Rama Azure`). Siempre se revisan también los repos hermanos, porque un TT suele tocar varios.
-- `[rama]`: nombre exacto de la rama (p. ej. `feature/TT96079`). Úsalo cuando la rama no se llame `TT#####` o haya varias con el mismo TT. Si no dan el TT, se toma de la rama.
+- `[rama]`: nombre exacto de la rama (p. ej. `feature/TT96079`). Úsalo cuando la rama no se llame `TT#####` o haya varias con el mismo TT. Si no dan el TT, se toma de la rama. También acepta un hash de commit (con `-RamaBase` si ya está integrado).
+- `PR <número>` (o el enlace del PR de Azure DevOps, del que se toma el número): úsalo cuando la rama ya se borró o los commits no mencionan el TT. El recolector toma los commits del PR integrado (`Merged PR <número>: …`) o, si sigue activo, de `refs/pull/<número>/merge`, sin crear refs; el TT sale del título del PR. Con PR, el código ya está en el remoto: en el paso 1.1, los pendientes de la copia local solo detienen el proceso si tocan archivos del diff.
 - **Si se invoca al terminar un trabajo en la misma sesión** ("documenta lo que acabamos de terminar"), no pidas lo que ya sabes: la ruta es el repo en que se trabajó (`git rev-parse --show-toplevel`), la rama es la actual (`git -C "<ruta>" branch --show-current`), y el tipo, el antecedente y el ticket origen salen de lo que el desarrollador explicó en la conversación. Úsalos como valores propuestos en el paso 3.
 - Antes del paso 1, verifica que la ruta exista y, si se indicó la rama, que exista en ella (local o remota). Si no, dilo y pregunta.
 - Todo lo demás es opcional; lo que falte se pregunta en el paso 3.
@@ -52,7 +57,7 @@ Si la carpeta no existe en esa ruta, usa la carpeta donde está este archivo. Co
 ## Paso 1. Recolectar los cambios
 
 ```powershell
-& "$env:USERPROFILE\.gemini\config\skills\mtto-docu\scripts\Get-CambiosTT.ps1" -Rutas "<ruta>" [-Rama "<rama>"] [-Ticket TT#####]
+& "$env:USERPROFILE\.gemini\config\skills\mtto-docu\scripts\Get-CambiosTT.ps1" -Rutas "<ruta>" [-Rama "<rama>" | -PR <número>] [-Ticket TT#####]
 ```
 
 El script genera en `%TEMP%\InformesTT\TT#####\` los archivos `resumen.md` (léelo primero), `resumen.json` y `diffs\<repo>.patch`.
@@ -121,6 +126,7 @@ Reúne en **una sola** pregunta al desarrollador lo que no puedas obtener del c�
 | Script SQL | Hay cambio de BD sin `.sql` en el diff | Pedir la ruta |
 | Instalación | Algo del despliegue que el código no muestra | "Ninguna" |
 | Hallazgos de severidad Alta | Si el paso 2 encontró alguno | "¿Es intencional?" |
+| Capturas automáticas | Si existe la skill `mtto-capturas` y el detalle muestra formularios Delphi 7 (con `C:\Program Files (x86)\Borland\Delphi7\bin\dcc32.exe`), formularios C# WinForms (con MSBuild de Visual Studio o Build Tools) o páginas web (con Microsoft Edge) | "Sí, con datos simulados" |
 
 Si todo está claro, no preguntes y continúa.
 
@@ -153,11 +159,13 @@ Sigue `$STD\referencias\guia-redaccion-distribuidor.md` campo por campo, incluid
   "detalle": [
     { "opcionMenu": "Sistema >> Menú >> Opción",
       "configuracion": "opcional: variables/configuración propias de esta opción",
-      "pasos": [ { "texto": "Seleccionamos ...", "captura": "qué debe verse en la pantalla" } ] }
+      "pasos": [ { "texto": "Seleccionamos ...", "captura": "qué debe verse en la pantalla", "imagen": "opcional: ruta del PNG" } ] }
   ],
   "archivoSalida": "<carpeta destino>\\<nombre>.docx"
 }
 ```
+
+**Capturas automáticas** (si se aceptaron en el paso 3): antes de generar el .docx, ejecuta `/mtto-capturas` con la ruta del repo, el `tip` y este `informe.json`, y agrega a cada paso el campo `imagen` con la ruta del PNG que entregue. El generador inserta esas imágenes ajustadas al ancho de la página y deja el marcador amarillo solo en los pasos sin imagen (o cuya imagen no existe).
 
 Ejecuta:
 
@@ -207,7 +215,7 @@ Criterios obligatorios (así todos los documentos quedan iguales):
 Responde con este formato:
 
 1. **Documentos generados**: las dos rutas.
-2. **Capturas por pegar**: lista numerada de los marcadores amarillos `[CAPTURA: …]`. Cada uno se sustituye por la imagen y se borra el texto del marcador.
+2. **Capturas por pegar**: lista numerada de los marcadores amarillos `[CAPTURA: …]` que quedaron. Cada uno se sustituye por la imagen y se borra el texto del marcador. Si se insertaron capturas de `/mtto-capturas`, di cuántas y que muestran datos simulados: el desarrollador las revisa y puede sustituir cualquiera por una del sistema real.
 3. **Supuestos y pendientes** que debe confirmar, incluido el código pendiente de versionar que quedó justificado (repo, archivo y razón).
 4. **Hallazgos de severidad Alta**: una línea cada uno, con su `H#`.
 5. **Validación final** antes de entregar al distribuidor:

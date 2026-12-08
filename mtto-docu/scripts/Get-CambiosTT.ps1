@@ -21,12 +21,15 @@
   .\Get-CambiosTT.ps1 -Rutas "C:\Rama Azure\Imagen Ib Gas"      # toma el TT de la rama actual
 .EXAMPLE
   .\Get-CambiosTT.ps1 -Rutas "C:\Rama Azure\Imagen Ib Gas" -Rama "feature/TT96079"
+.EXAMPLE
+  .\Get-CambiosTT.ps1 -Rutas "C:\Rama Azure" -PR 1719      # PR de Azure DevOps, integrado o activo
 #>
 [CmdletBinding()]
 param(
   [string[]]$Rutas = @('C:\Rama Azure'),
   [string]$Ticket,
-  [string]$Rama,       # nombre exacto de la rama (local o remota); si se omite, se busca por el patrón TT#####
+  [string]$Rama,       # nombre exacto de la rama (local o remota) o hash de commit; si se omite, se busca por el patrón TT#####
+  [int]$PR,            # número de pull request de Azure DevOps; sirve aunque la rama ya se haya borrado
   [string]$RamaBase = 'origin/main',
   [string]$Salida,
   [switch]$SinFetch,
@@ -98,6 +101,31 @@ foreach ($raiz in ($raices | Select-Object -Unique)) {
 $repos = @($repos | Select-Object -Unique)
 if ($repos.Count -eq 0) { throw "No se encontraron repositorios Git en: $($Rutas -join ', ')" }
 
+if (-not $SinFetch) {
+  foreach ($r in $repos) { Invoke-Git $r @('fetch', '--prune', '--quiet', 'origin') | Out-Null }
+}
+
+# ---------------------------------------------------------------- 1b. Pull request
+# Integrado: commit "Merged PR <n>: <título>" (padre 1 = destino, padre 2 = rama; en squash no hay padre 2).
+# Activo: refs/pull/<n>/merge del remoto, que solo queda en FETCH_HEAD (no crea refs).
+$prInfo = $null
+if ($PR) {
+  foreach ($r in $repos) {
+    $mc = (Invoke-Git $r @('log', '--all', '-1', '--format=%H', '-E', "--grep=^Merged PR ${PR}:")) | Select-Object -First 1
+    if (-not $mc -and -not $SinFetch) {
+      Invoke-Git $r @('fetch', '--quiet', 'origin', "refs/pull/$PR/merge") | Out-Null
+      if ($script:GitExit -eq 0) { $mc = (Invoke-Git $r @('rev-parse', 'FETCH_HEAD')) | Select-Object -First 1 }
+    }
+    if (-not $mc) { continue }
+    $par = @(((Invoke-Git $r @('rev-list', '--parents', '-n', '1', $mc)) | Select-Object -First 1) -split ' ')
+    $prInfo = [pscustomobject]@{ repo = $r; base = $par[1]; tip = $(if ($par.Count -gt 2) { $par[2] } else { $mc })
+                                 titulo = (Invoke-Git $r @('log', '-1', '--format=%s', $mc)) | Select-Object -First 1 }
+    break
+  }
+  if (-not $prInfo) { throw "No se encontró el PR $PR en los repos revisados (ni integrado en el historial ni activo en el remoto)." }
+  if (-not $Ticket -and $prInfo.titulo -match '(TT\d+)') { $Ticket = $Matches[1] }
+}
+
 # ---------------------------------------------------------------- 2. Ticket
 if (-not $Ticket -and $Rama -match '(TT\d+)') { $Ticket = $Matches[1] }
 if (-not $Ticket) {
@@ -119,6 +147,7 @@ Write-Host "Ticket: $Ticket   Repos a revisar: $($repos.Count)   Salida: $Salida
 # ---------------------------------------------------------------- 3. Índice de proyectos .dpr / .csproj (todos los repos)
 $unitToDpr = @{}      # UNIDAD -> lista de "Repo|ruta.dpr"
 $dprInfo   = @{}      # "Repo|ruta.dpr" -> objeto
+$unitPath  = @{}      # "Repo|ruta.dpr|UNIDAD" -> ruta completa del .pas que incluye ese proyecto
 $csprojs   = @{}      # repo -> lista de rutas .csproj
 foreach ($r in $repos) {
   $repoName = Split-Path $r -Leaf
@@ -128,10 +157,11 @@ foreach ($r in $repos) {
     $dprInfo[$key] = [pscustomobject]@{ Repo = $repoName; RepoPath = $r; Ruta = $dpr; Modulo = [IO.Path]::GetFileNameWithoutExtension($dpr).ToUpper() }
     if (Test-Path $disk) {
       foreach ($line in (Get-Content $disk -Encoding Default -ErrorAction SilentlyContinue)) {
-        if ($line -match "^\s*(\w+)\s+in\s+'") {
+        if ($line -match "^\s*(\w+)\s+in\s+'([^']+)'") {
           $u = $Matches[1].ToUpper()
           if (-not $unitToDpr.ContainsKey($u)) { $unitToDpr[$u] = New-Object System.Collections.Generic.List[string] }
           $unitToDpr[$u].Add($key)
+          $unitPath["$key|$u"] = [IO.Path]::GetFullPath((Join-Path (Split-Path $disk -Parent) $Matches[2]))
         }
       }
     }
@@ -166,10 +196,6 @@ function Get-DofVersion {
 }
 
 # ---------------------------------------------------------------- 4. Recolección por repo
-if (-not $SinFetch) {
-  foreach ($r in $repos) { Invoke-Git $r @('fetch', '--prune', '--quiet', 'origin') | Out-Null }
-}
-
 $reDDL = '(?i)\b(ALTER\s+TABLE|CREATE\s+(OR\s+ALTER\s+)?(TABLE|PROCEDURE|TRIGGER|VIEW|GENERATOR|SEQUENCE|INDEX|DOMAIN|EXCEPTION)|RECREATE\s+(TABLE|PROCEDURE|VIEW)|DROP\s+(TABLE|PROCEDURE|TRIGGER|VIEW|INDEX|GENERATOR)|ADD\s+\w+\s+(VARCHAR|INTEGER|SMALLINT|BIGINT|NUMERIC|DECIMAL|DATE|TIMESTAMP|CHAR|BLOB|DOUBLE|FLOAT)|SET\s+GENERATOR|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|EXECUTE\s+PROCEDURE)\b'
 $reTabla = '(?i)\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+([A-Z_][A-Z0-9_]{3,})\b'
 $reField = '^\+\s*object\s+(\w+)\s*:\s*T(\w*)Field\b'
@@ -199,7 +225,9 @@ foreach ($r in $repos) {
   $refs = Invoke-Git $r @('for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes')
   $locTodas = @($refs | Where-Object { $_ -like 'refs/heads/*' } | ForEach-Object { $_.Substring(11) })
   $remTodas = @($refs | Where-Object { $_ -like 'refs/remotes/*' -and $_ -notmatch '/HEAD$' } | ForEach-Object { $_.Substring(13) })
-  if ($Rama) {
+  if ($prInfo -and $prInfo.repo -eq $r) {
+    $locales = @(); $remotas = @()
+  } elseif ($Rama) {
     $locales = @($locTodas | Where-Object { $_ -eq $Rama })
     $remotas = @($remTodas | Where-Object { $_ -eq $Rama -or $_ -match ('^[^/]+/' + [regex]::Escape($Rama) + '$') })
   } else {
@@ -223,8 +251,13 @@ foreach ($r in $repos) {
   }
   if (-not $base) { continue }
 
-  $rama = $null
-  if ($locales.Count -gt 0) { $rama = $locales[0] } elseif ($remotas.Count -gt 0) { $rama = $remotas[0] }
+  $ramaRepo = $null
+  if ($locales.Count -gt 0) { $ramaRepo = $locales[0] } elseif ($remotas.Count -gt 0) { $ramaRepo = $remotas[0] }
+  elseif ($prInfo -and $prInfo.repo -eq $r) { $ramaRepo = $prInfo.tip; $base = $prInfo.base }
+  elseif ($Rama -and -not $prInfo) {
+    Invoke-Git $r @('rev-parse', '--verify', '--quiet', "$Rama^{commit}") | Out-Null
+    if ($script:GitExit -eq 0) { $ramaRepo = $Rama }
+  }
   if ($locales.Count -gt 0 -and $remotas.Count -gt 0) {
     $adelante = [int]((Invoke-Git $r @('rev-list', '--count', "$($remotas[0])..$($locales[0])")) | Select-Object -First 1)
     $atras    = [int]((Invoke-Git $r @('rev-list', '--count', "$($locales[0])..$($remotas[0])")) | Select-Object -First 1)
@@ -236,21 +269,21 @@ foreach ($r in $repos) {
   }
 
   $modo = $null; $hashes = @(); $tip = $null; $mb = $null
-  if ($rama) {
-    $mb = (Invoke-Git $r @('merge-base', $base, $rama)) | Select-Object -First 1
-    $hashes = @(Invoke-Git $r @('rev-list', '--no-merges', '--reverse', "$mb..$rama"))
-    if ($hashes.Count -gt 0) { $modo = 'rama'; $tip = $rama }
+  if ($ramaRepo) {
+    $mb = (Invoke-Git $r @('merge-base', $base, $ramaRepo)) | Select-Object -First 1
+    $hashes = @(Invoke-Git $r @('rev-list', '--no-merges', '--reverse', "$mb..$ramaRepo"))
+    if ($hashes.Count -gt 0) { $modo = 'rama'; $tip = $ramaRepo }
   }
   if (-not $modo) {
     $hashes = @(Invoke-Git $r @('log', '--all', '--no-merges', '--reverse', '-i', "--grep=$Ticket", '--format=%H') | Select-Object -Unique)
     if ($hashes.Count -gt 0) {
       $modo = 'commits'; $tip = $hashes[-1]
-      if ($rama) { $resultado.advertencias += "[$repoName] La rama $rama ya está integrada en $base; se documentan los commits que mencionan $Ticket." }
+      if ($ramaRepo) { $resultado.advertencias += "[$repoName] La rama $ramaRepo ya está integrada en $base; se documentan los commits que mencionan $Ticket." }
     }
   }
   if (-not $modo) { continue }
 
-  Write-Host "  [$repoName] modo=$modo rama=$rama commits=$($hashes.Count)"
+  Write-Host "  [$repoName] modo=$modo rama=$ramaRepo commits=$($hashes.Count)"
 
   # --- commits
   foreach ($h in $hashes) {
@@ -263,9 +296,9 @@ foreach ($r in $repos) {
   $patch = Join-Path $Salida "diffs\$($repoName -replace '[^\w\-]', '_').patch"
   $numstat = @(); $status = @{}
   if ($modo -eq 'rama') {
-    $numstat = Invoke-Git $r @('diff', '--numstat', '--no-renames', $mb, $rama)
-    foreach ($s in (Invoke-Git $r @('diff', '--name-status', '--no-renames', $mb, $rama))) { $x = $s -split "`t"; $status[$x[1]] = $x[0] }
-    Invoke-Git $r @('diff', '-U8', '--no-renames', "--output=$patch", $mb, $rama) | Out-Null
+    $numstat = Invoke-Git $r @('diff', '--numstat', '--no-renames', $mb, $ramaRepo)
+    foreach ($s in (Invoke-Git $r @('diff', '--name-status', '--no-renames', $mb, $ramaRepo))) { $x = $s -split "`t"; $status[$x[1]] = $x[0] }
+    Invoke-Git $r @('diff', '-U8', '--no-renames', "--output=$patch", $mb, $ramaRepo) | Out-Null
   } else {
     $agg = @{}
     $parts = New-Object System.Collections.Generic.List[byte]
@@ -285,16 +318,23 @@ foreach ($r in $repos) {
   }
   Convert-FileToUtf8 $patch
 
-  $resultado.repos += [pscustomobject]@{ repo = $repoName; ruta = $r; modo = $modo; rama = $rama; base = $base; mergeBase = $mb; tip = $tip; commits = $hashes.Count; diff = $patch }
+  $resultado.repos += [pscustomobject]@{ repo = $repoName; ruta = $r; modo = $modo; rama = $(if ($prInfo -and $prInfo.repo -eq $r) { "PR $PR" } else { $ramaRepo }); base = $base; mergeBase = $mb; tip = $tip; commits = $hashes.Count; diff = $patch }
 
   foreach ($n in $numstat) {
     $x = $n -split "`t"; if ($x.Count -lt 3) { continue }
     $file = $x[2]; $ext = [IO.Path]::GetExtension($file).ToLower()
     $unit = [IO.Path]::GetFileNameWithoutExtension($file).ToUpper()
-    $mods = @(); $refsUnit = @()
+    $mods = @(); $refsUnit = @(); $modKey = @{}
     switch -Regex ($ext) {
       '^\.(pas|dfm|inc)$' {
-        if ($unitToDpr.ContainsKey($unit)) { $mods = @($unitToDpr[$unit] | ForEach-Object { $dprInfo[$_].Modulo } | Select-Object -Unique) }
+        if ($unitToDpr.ContainsKey($unit)) {
+          # Si hay proyectos homónimos, se prefieren los que incluyen este mismo .pas.
+          $pas = [IO.Path]::GetFullPath((Join-Path $r ([IO.Path]::ChangeExtension($file, '.pas'))))
+          $keys = @($unitToDpr[$unit] | Where-Object { $unitPath["$_|$unit"] -eq $pas })
+          if (-not $keys.Count) { $keys = @($unitToDpr[$unit]) }
+          foreach ($k in $keys) { if (-not $modKey.ContainsKey($dprInfo[$k].Modulo)) { $modKey[$dprInfo[$k].Modulo] = $k } }
+          $mods = @($keys | ForEach-Object { $dprInfo[$_].Modulo } | Select-Object -Unique)
+        }
         else {
           $refsUnit = @(Get-UnitUsers $unit)
           # Resolución indirecta: módulos de las unidades que usan a esta (hasta 2 niveles).
@@ -311,7 +351,7 @@ foreach ($r in $repos) {
           $mods = @($indirectos | Select-Object -Unique | ForEach-Object { "$_ (indirecto)" })
         }
       }
-      '^\.dpr$' { $mods = @($unit) }
+      '^\.dpr$' { $mods = @($unit); $modKey[$unit] = "$repoName|$file" }
       '^\.(cs|aspx|ascx|asmx|cshtml|resx|config|csproj)$' {
         $dir = ($file -replace '/[^/]*$', '')
         $best = $csprojs[$r] | Where-Object { $dir.StartsWith(($_ -replace '/[^/]*$', '')) } | Sort-Object Length -Descending | Select-Object -First 1
@@ -330,8 +370,8 @@ foreach ($r in $repos) {
     }
     foreach ($mRaw in $mods) {
       $m = $mRaw -replace ' \(indirecto\)$', ''
-      $key = ($dprInfo.Keys | Where-Object { $dprInfo[$_].Modulo -eq $m } | Sort-Object { if ($dprInfo[$_].Repo -eq $repoName) { 0 } else { 1 } } | Select-Object -First 1)
-      if (-not $key -and $ext -eq '.dpr') { $key = "$repoName|$file" }
+      $key = $modKey[$m]
+      if (-not $key) { $key = ($dprInfo.Keys | Where-Object { $dprInfo[$_].Modulo -eq $m } | Sort-Object { if ($dprInfo[$_].Repo -eq $repoName) { 0 } else { 1 } } | Select-Object -First 1) }
       $ver = $null; if ($key -and $dprInfo.ContainsKey($key)) { $ref = $null; if ($dprInfo[$key].Repo -eq $repoName) { $ref = $tip }; $ver = Get-DofVersion $dprInfo[$key] $ref }
       $resultado.modulos += [pscustomobject]@{ modulo = $m; indirecto = ($mRaw -ne $m); proyecto = $(if ($key) { $key -replace '\|', '/' } else { '' }); version = $ver; porArchivo = "$repoName/$file" }
     }
