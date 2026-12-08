@@ -12,6 +12,8 @@
 //                                                    -> sin --confirmar solo muestra lo que haría
 //   node vtiger.js editar TT##### campo=valor [campo=...] [--confirmar]
 //                                                    -> corrige datos de registro (revise); sin --confirmar solo muestra lo que haría
+//   node vtiger.js registrar TT<soporte> titulo="CLIENTE-MÓDULO-DESCRIPCIÓN" descripcion="svn://..." [tipo=fallo] [modulo=..] [solicitante=..] [campo=valor] [--confirmar] [--duplicar]
+//                                                    -> registra un Cambio (o un Fallo con tipo=fallo) de Proyectos desde su ticket de soporte; sin --confirmar solo muestra lo que haría
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
@@ -51,6 +53,7 @@ const ACCIONES = {
     quitar: ['Quitar', {}],
     'promesa-entrega': ['PromesaEntrega', { fecha: 'promesaEntrega' }],
     rsp: ['Rsp', { fecha: 'fechaReunion' }],
+    'codificacion-pendiente': ['CodificacionPendiente', { fecha: 'fechaReunion' }],
   },
   Fallo: {
     'en-proceso': ['EnProceso', { usuario: 'assignedUserId', fecha: 'asignacionCaso', notificar: 'notificarEmail' }],
@@ -62,6 +65,7 @@ const ACCIONES = {
     terminado: ['Terminado', { fecha: 'fechaRespuesta' }],
     cerrado: ['Cerrado', { fecha: 'fechaCierre' }],
     cancelado: ['Cancelado', { fecha: 'fechaCierre' }],
+    'codificacion-pendiente': ['CodificacionPendiente', { fecha: 'fechaReunion' }],
   },
   FalloTesting: {
     codificacion: ['Codificacion', { usuario: 'assignedUserId', fecha: 'asignacionCodificacion', notificar: 'notificarEmail' }],
@@ -179,10 +183,15 @@ async function casos(lista) {
 async function promesas(nombre) {
   const us = Object.values(await leerUsuarios()).filter(u => u.equipo && (!nombre || u.equipo === E.colaborador(nombre)));
   if (!us.length) throw new Error(`"${nombre}" no es del equipo.`);
-  const r = await query(`SELECT ${LISTA} FROM HelpDesk WHERE cf_751='Proyectos' AND cf_1084 IN('Revisión','Entregado') AND ticketstatus!='Closed' AND assigned_user_id IN(${us.map(u => q(u.id)).join(',')}) ORDER BY createdtime ASC`);
-  return (await Promise.all(r.map(legible))).filter(t => t.cf_867 !== 'Cambio').map(t => ({
+  const r = await query(`SELECT ${LISTA},description FROM HelpDesk WHERE cf_751='Proyectos' AND cf_1084 IN('Revisión','Entregado') AND ticketstatus!='Closed' AND assigned_user_id IN(${us.map(u => q(u.id)).join(',')}) ORDER BY createdtime ASC`);
+  // La descripción del definitivo suele ser la ruta SVN del reporte; la del problema está en el ticket de soporte (cf_1275 o el TT de esa ruta)
+  const sop = t => (t.cf_1275 || '').trim() || ((t.description || '').match(/_(TT\d+)_/) || [])[1] || null;
+  const ids = [...new Set(r.map(sop).filter(Boolean))];
+  const desc = ids.length ? Object.fromEntries((await query(`SELECT ticket_no,description FROM HelpDesk WHERE ticket_no IN(${ids.map(q).join(',')})`)).map(x => [x.ticket_no, x.description])) : {};
+  const descripcion = t => (desc[sop(t)] || (/^svn:/.test(t.description || '') ? '' : t.description) || '').trim() || null;
+  return (await Promise.all(r.map(async t => ({ ...await legible(t), descripcion: descripcion(t) })))).filter(t => t.cf_867 !== 'Cambio').map(t => ({
     columna: t.estatus === 'Revisión' ? 'PROCESO' : 'ENTREGADO', caso: t.ticket_no, soporte: (t.cf_1275 || '').trim() || null,
-    titulo: t.ticket_title, tipo: t.cf_867, responsable: t.asignado,
+    titulo: t.ticket_title, descripcion: t.descripcion, tipo: t.cf_867, responsable: t.asignado,
     fecha: (t.estatus === 'Revisión' ? t.cf_1229 : t.cf_1078) || null, entrega: t.cf_1076 || null,
     accion: t.estatus === 'Revisión' ? 'promesa-entrega' : 'promesa-respuesta' }));
 }
@@ -226,7 +235,11 @@ async function tokenApi() {
 }
 // Arma la llamada; con confirmar la ejecuta, vuelve a leer el caso y deja registro en LOG
 async function mover(tt, accion, opciones = {}, confirmar = false) {
-  const t = await caso(tt), ctl = controlador(t), def = ACCIONES[ctl][accion];
+  const t = await caso(tt);
+  let ctl = controlador(t);
+  // Un cambio en el tablero de pruebas (cf_1084) también acepta las acciones de FalloTesting
+  if ((!ACCIONES[ctl][accion] || opciones.tablero === 'pruebas') && ctl === 'Cambio' && ESTATUS_TESTING.includes(t.cf_1084) && ACCIONES.FalloTesting[accion]) ctl = 'FalloTesting';
+  const def = ACCIONES[ctl][accion];
   if (!def) throw new Error(`Acción "${accion}" no existe para ${ctl}. Disponibles: ${Object.keys(ACCIONES[ctl]).join(', ')}.`);
   const [ruta, mapa] = def, params = { id: t.id };
   for (const [k, p] of Object.entries(mapa)) {
@@ -278,7 +291,53 @@ async function editar(tt, campos, confirmar = false) {
   return res;
 }
 
-module.exports = { CAMPOS, ACCIONES, LOG, query, retrieve, caso, detalle, buscar, casos, promesas, fallosAtendidos, tablero, vista, comentarios, leerUsuarios, idUsuario, mover, editar };
+// Registra un Cambio (o un Fallo con tipo=fallo) de Proyectos a partir de su ticket de soporte (create y revise del título con el TT nuevo)
+async function registrar(soporte, datos, confirmar = false, duplicar = false) {
+  const [s] = await query(`SELECT * FROM HelpDesk WHERE ticket_no=${q(soporte.toUpperCase())}`);
+  if (!s) throw new Error(`No existe el caso ${soporte}.`);
+  const { titulo, modulo, descripcion: desc, solicitante, tipo, ...extra } = datos;
+  const fallo = /^fallo$/i.test(tipo || '');
+  const descripcion = fallo && desc && !/\.docx$/i.test(desc.trim()) ? `${desc.trim()}.docx` : desc;
+  if (!titulo || !descripcion) throw new Error('Faltan titulo= (sin el TT) y descripcion= (ruta svn de la solicitud).');
+  const existentes = (await query(`SELECT ticket_no,ticket_title FROM HelpDesk WHERE cf_1275=${q(s.ticket_no)}`))
+    .map(t => `${t.ticket_no} ${t.ticket_title}`);
+  // Solicitante: nombre, usuario o correo de VTiger (por omisión el asignado del soporte), en mayúsculas sin acentos
+  const us = Object.values(await leerUsuarios());
+  let sol = solicitante || us.find(u => u.id === s.assigned_user_id)?.nombre || '';
+  if (sol.includes('@')) {
+    const [u] = await query(`SELECT first_name,last_name FROM Users WHERE email1=${q(sol)}`);
+    if (!u) throw new Error(`No encontré en VTiger al usuario con correo ${sol}.`);
+    sol = `${u.first_name} ${u.last_name}`;
+  }
+  const yo = us.find(u => llave(u.usuario) === llave(cfg().usuario));
+  const elemento = {
+    ticket_title: `-${titulo.trim().replace(/^-/, '')}`, description: descripcion,
+    parent_id: s.parent_id, contact_id: s.contact_id, ticket_company: s.ticket_company || 'I-Gas', cf_1661: s.cf_1661 || '0',
+    cf_1663: modulo || s.cf_1663, cf_751: 'Proyectos', cf_871: 'I-Gas', cf_1074: '1', ticketstatus: 'Open', ticketpriorities: 'Normal',
+    ticketseverities: 'Minor', ticketcategories: 'Poliza', cf_1405: 'General',
+    ...(fallo
+      ? { cf_867: 'Fallo', cf_757: 'Fallo', cf_1084: 'Sin asignar', ticket_classification: /^No reporta/.test(s.ticket_classification) ? s.ticket_classification : 'No reporta - Programable' }
+      : { cf_867: 'Cambio', cf_757: 'Cambio', cf_905: 'Mejora', cf_1086: 'Sin asignar', ticket_classification: 'No reporta - Programable' }),
+    assigned_user_id: '19x64', cf_1275: s.ticket_no, caso_origen: s.id, cf_875: E.sinAcentos(sol).toUpperCase().trim(),
+    cf_1710: yo ? yo.usuario : cfg().usuario, ...extra,
+  };
+  const plan = { soporte: { caso: s.ticket_no, titulo: s.ticket_title, modulo: s.cf_1663 }, existentes, llamada: 'WS create + revise (título)', elemento };
+  if (!confirmar) return { ...plan, ejecutado: false };
+  if (existentes.length && !duplicar) throw new Error(`${s.ticket_no} ya tiene casos registrados: ${existentes.join(' | ')}. Usa --duplicar si de verdad es otro cambio.`);
+  const sesionWs = await login();
+  const c = await vt({ operation: 'create', sessionName: sesionWs, elementType: 'HelpDesk', element: JSON.stringify(elemento) }, true);
+  await vt({ operation: 'revise', sessionName: sesionWs, element: JSON.stringify({ id: c.id, ticket_title: `${c.ticket_no} ${elemento.ticket_title}` }) }, true);
+  const d = await retrieve(c.id);
+  const res = { ...plan, ejecutado: true, caso: d.ticket_no, id: d.id, titulo: d.ticket_title,
+    liga: `${cfg().url.replace(/\/[^/]*$/, '')}/index.php?module=HelpDesk&view=Detail&record=${d.id.split('x')[1]}&app=SUPPORT` };
+  try {
+    fs.mkdirSync(path.dirname(LOG), { recursive: true });
+    fs.appendFileSync(LOG, JSON.stringify({ fecha: new Date().toISOString(), ...res }) + '\n');
+  } catch (e) { res.avisoLog = e.message; }
+  return res;
+}
+
+module.exports = { CAMPOS, ACCIONES, LOG, query, retrieve, caso, detalle, buscar, casos, promesas, fallosAtendidos, tablero, vista, comentarios, leerUsuarios, idUsuario, mover, editar, registrar };
 
 // Encabezado del caso como lo muestra VTiger (Id Caso…Estado | Cuenta…Dias); [etiqueta, valor, liga]
 const TRADUCE = { Open: 'Abierto', 'In Progress': 'En progreso', 'Wait For Response': 'Esperando respuesta', Closed: 'Cerrado',
@@ -325,6 +384,10 @@ if (require.main === module) {
       }));
       return ver(await editar(a[0], campos, a.includes('--confirmar')));
     }
-    throw new Error('Uso: node vtiger.js caso|buscar|casos|vista|promesas|fallos|tablero|query|mover|editar ... (ver encabezado de vtiger.js)');
+    if (cmd === 'registrar' && a[1]) {
+      const datos = Object.fromEntries(a.slice(1).filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
+      return ver(await registrar(a[0], datos, a.includes('--confirmar'), a.includes('--duplicar')));
+    }
+    throw new Error('Uso: node vtiger.js caso|buscar|casos|vista|promesas|fallos|tablero|query|mover|editar|registrar ... (ver encabezado de vtiger.js)');
   })().catch(e => { console.error('ERROR:', e.message); if (e.res) console.log(JSON.stringify(e.res, null, 1)); process.exit(1); });
 }

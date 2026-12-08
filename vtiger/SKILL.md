@@ -42,14 +42,17 @@ El controlador se elige solo: `Cambio` para cambios; `FalloTesting` si el fallo 
 
 | Controlador | Acciones (parámetros) |
 |---|---|
-| Cambio | `analizando` (usuario, fecha de asignación) · `codificando` (usuario, fecha de asignación de codificación, `promesa=AAAA-MM-DD` opcional → cf_1229) · `promesa-entrega` (fecha **obligatoria**, cf_1229) · `pruebas` · `entregado` · `liberado` · `terminado` · `rsp` (fecha de la reunión scrum, cf_937) · `cancelado` (fecha) · `fijar` / `quitar` (prioridad Alta / Normal, sin correo) |
-| Fallo | `en-proceso` (usuario, fecha, notificar) · `regresa-pendiente` (motivo, notificar) · `promesa-entrega` · `promesa-respuesta` · `regresa-en-proceso` (fecha **obligatoria**) · `entregado` · `terminado` · `cerrado` · `cancelado` (fecha) |
+| Cambio | `analizando` (usuario, fecha de asignación) · `codificando` (usuario, fecha de asignación de codificación, `promesa=AAAA-MM-DD` opcional → cf_1229) · `promesa-entrega` (fecha **obligatoria**, cf_1229) · `pruebas` · `entregado` · `liberado` · `terminado` · `rsp` (fecha de la reunión scrum, cf_937) · `codificacion-pendiente` (fecha de la reunión scrum → cf_937) · `cancelado` (fecha) · `fijar` / `quitar` (prioridad Alta / Normal, sin correo) |
+| Fallo | `en-proceso` (usuario, fecha, notificar) · `regresa-pendiente` (motivo, notificar) · `promesa-entrega` · `promesa-respuesta` · `regresa-en-proceso` (fecha **obligatoria**) · `entregado` · `terminado` · `cerrado` · `cancelado` (fecha) · `codificacion-pendiente` (fecha de la reunión scrum → cf_937) |
 | FalloTesting | `codificacion` (usuario, fecha, notificar) · `regresa-pendiente` (motivo, notificar) · `integracion` (observaciones, notificar) · `pruebas` (observaciones, fecha, notificar) · `bugs` · `liberado` (fecha) |
 
 - Si no das `fecha`, se usa la de hoy, salvo en las promesas, donde es obligatoria. La API rechaza fechas futuras o anteriores a la asignación y salta fines de semana y feriados al calcular promesas.
 - `usuario` acepta el nombre del colaborador ("Martín", "Saulo López").
 - `fijar` mantiene visible un cambio Sin asignar en "Pendientes de asignar" del tablero aunque tenga más de 30 días; `quitar` lo regresa a Normal.
 - Cambio en Entregado deja `ticketstatus` = Wait For Response; Terminado cierra el caso con Resolución = Resuelto, y Cancelado con Resolución = Cancelado.
+- Un cambio que está en el tablero de pruebas (cf_1084 en un estatus de testing) acepta también las acciones de FalloTesting (`codificacion`, `pruebas`, ...), que mueven cf_1084; las de Cambio mueven cf_1086. Para `pruebas`, que existe en ambos, `tablero=pruebas` usa la de FalloTesting.
+- En el tablero de pruebas, `pruebas` solo se acepta desde Integración: primero `integracion` y luego `pruebas`, las dos con `observaciones` (obligatorio).
+- `codificacion-pendiente` pasa un caso de Revisión scrum pendiente a Codificación pendiente del tablero de pruebas cuando la reunión scrum lo aprueba para la versión; en los cambios mueve cf_1086 y cf_1084.
 - `codificando` acepta cualquier estatus de análisis (Sin asignar, Analizando, Análisis entregado, Revisión scrum pendiente, Cotización en revisión, Enviado a solicitante, Pago pendiente, Codificación pendiente); `entregado` acepta también Liberado.
 - Tablero de cambios de MelissaVirtualApp (`GET /api/Cambio`): un Terminado cerrado desde el 2026-11-27 sigue en la columna Terminado hasta que `rsp` llena cf_937.
 
@@ -104,6 +107,8 @@ node "C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js" editar TT##### 
 - Usa `revise` de VTiger (solo para datos de registro, nunca para transiciones del flujo).
 - `campo=` (valor vacío) limpia el campo; `assigned_user_id` acepta nombre de usuario y `caso_origen` acepta `TT#####`.
 - Sigue el mismo flujo obligatorio: preview sin `--confirmar`, confirmación explícita de Jorge, ejecución con `--confirmar` y registro en `C:\Users\jorge\Dropbox\MTTO\ReportesMTTO\datos\vtiger_escrituras.log`.
+
+**Alta de cambios nuevos** (caso de Proyectos desde la solicitud de soporte): `vtiger.js registrar`, ver `C:\Users\jorge\.gemini\config\skills\vtiger-registro\SKILL.md`.
 
 ## La API
 
