@@ -13,7 +13,7 @@ const COMUN = path.join(__dirname, '..', '..', 'mtto-comun');
 const { utc, dmy, iso, leerFecha, fechaMensaje, esLaborable } = require(path.join(COMUN, 'fechas'));
 const { sinAcentos, limpiar, RX_EVENTO, CODIGOS_TESTER, parsear } = require(path.join(COMUN, 'standup'));
 const canal = require(path.join(COMUN, 'canal'));
-const ARCH_ACLARACIONES = process.env.MTTO_ACLARACIONES || path.join(__dirname, '..', 'aclaraciones.json');   // la variable es para las pruebas
+const ARCH_ACLARACIONES = process.env.MTTO_ACLARACIONES || path.join(process.env.USERPROFILE || require('os').homedir(), '.claude', 'skills', 'mtto-standup', 'aclaraciones.json');   // compartido con Claude; la variable es para las pruebas
 const ARCH_CORREOS = process.env.MTTO_CORREOS || 'C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/correos_mtto.json';   // caché de correos de los casos (mtto-comun/correos.ps1)
 
 const VENTANA_DIAS = 10;       // días naturales de standups anteriores a la fecha revisada que se comparan

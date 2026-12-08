@@ -16,7 +16,7 @@ El tablero es el de fallos de VTiger: **PROCESO** = estatus fallo `Revisión` (f
 node "C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js" promesas
 ```
 
-Devuelve por tarjeta `columna`, `caso`, `soporte` (ID de soporte, `cf_1275`), `titulo`, `tipo`, `responsable`, `fecha` (AAAA-MM-DD), `entrega` y `accion` (la de `mover` para cambiar su fecha).
+Devuelve por tarjeta `columna`, `caso`, `soporte` (ID de soporte, `cf_1275`), `titulo`, `descripcion` (la del ticket de soporte, que es la que describe el problema), `tipo`, `responsable`, `fecha` (AAAA-MM-DD), `entrega` y `accion` (la de `mover` para cambiar su fecha).
 Úsalo siempre: es el tablero vigente. Credenciales en `C:\Users\jorge\.mtto\vtiger.json`; nunca las muestres.
 
 - **Con captura:** extrae de la imagen, por tarjeta, columna, TT#####, responsable y fecha (dd/mm/aaaa); ignora el número del círculo junto al reloj.
@@ -69,9 +69,15 @@ Hoy = fecha actual. Para cada ticket del tablero:
    el ticket lleva mucho tiempo pausado ("x3", "pausado"), menciónalo como riesgo.
 4. **Sin información**: no aparece en el canal; dilo, no inventes.
 
+Aplica "Seguimiento sin respuesta o en espera" de `vocabulario.md`:
+
+- **Sin respuesta de soporte** (5 días hábiles o más desde la última entrega): va en "Revisar estatus" con la sugerencia `RSP` o `CEC` y su porqué, no en "Mover fecha".
+- **Soporte pidió tiempo o fallo intermitente**: si el desarrollador indicó el plazo (standup o una entrada del TT en `C:\Users\jorge\.claude\skills\mtto-standup\aclaraciones.json`),
+  la fecha propuesta es ese plazo. Si no lo indicó, va en "Mover fecha" con una fecha provisional y la sugerencia de pedirle el plazo al desarrollador.
+
 El canal sigue siendo la fuente del estatus; el correo lo confirma o lo contradice:
 
-- **Entregado por correo y `sinRespuesta`**: refuerza "Mover fecha" (en espera de respuesta); cita la fecha del correo de entrega.
+- **Entregado por correo y `sinRespuesta`**: refuerza "Mover fecha" (en espera de respuesta) mientras no lleve 5 días hábiles; cita la fecha del correo de entrega.
   Si hubo respuesta del cliente o soporte después de la entrega, menciónalo.
 - **Correo `cec`, `rsp` o `ldp` del caso**: "Revisar estatus" (cerrar, pasar a Entregado, confirmar RSP/LDP), aunque el standup no lo diga todavía; señala la discrepancia con el standup.
 - **CEC con `atiendeCon`**: la tarjeta se cierra y el trabajo sigue en el otro TT; di cuál.
@@ -94,10 +100,14 @@ Nunca supongas lo que el canal, el correo o VTiger no digan; cita brevemente lo 
 En español, breve, con este formato:
 
 - Una línea con el origen del tablero y el rango leído (ej. "Tablero de VTiger: 9 tarjetas. Leí #mtto del 21/09 al 01/10 y correos del 21/09 al 01/10").
-- **Mover fecha**: tabla `Ticket (responsable) | Fecha actual | Fecha propuesta | Qué dicen en el canal | Correo o comentario`, del más atrasado al menos.
-- **Revisar estatus**: viñetas con la acción sugerida (pasar a Entregado, confirmar RSP o LDP, cerrar).
+- **Mover fecha**: tabla `Ticket (responsable) | Fecha actual | Fecha propuesta`, del más atrasado al menos, y debajo, por ticket en el mismo orden, una ficha:
+  - **Descripción**: el `descripcion` de `promesas` (la del ticket de soporte), en una línea, resumida si es larga. Si viene `null`, usa el título.
+  - **Qué se ha revisado**: resumen breve del `historial` del standup (qué se hizo, desde cuándo y cuántas veces se repite) y lo que digan correos y comentarios, con su fecha.
+  - **Por qué mover la fecha**: la justificación concreta (pausa, en espera de logs o respuesta, sin respuesta desde la entrega del dd/mm…) y por qué la fecha propuesta da tiempo suficiente.
+    Si la fecha es provisional porque falta el plazo del desarrollador, dilo y sugiere pedírselo.
+- **Revisar estatus**: viñetas con la descripción del caso en una línea, la acción sugerida (pasar a Entregado, confirmar RSP o LDP, cerrar) y su justificación.
 - **Correos que contradicen el standup** (si aplica): viñetas cortas, también las `anomalias`.
-- **Sin cambio**: viñetas cortas.
+- **Sin cambio**: viñetas cortas, con la descripción del caso en pocas palabras.
 - **Sin información** (si aplica).
 
 En "Mover fecha" propón la fecha nueva (día hábil futuro, según lo que diga el canal) y termina preguntando cuáles se aplican.

@@ -26,3 +26,16 @@ Tipo: `C` cambio o mejora, `F` fallo, `AP` apoyo a soporte.
 - `sinTT`: trabajo sin número de caso. Un caso urgente sin ID aparece como `TTsinidN` hasta que recibe su TT.
 - Eventos (mensaje aparte): `LDP` (antes `LIBERADO`), `REABIERTO`, `ORIGEN`.
 - Los standups anteriores al 08/10/2026 traen bloques "Ayer" y "Hoy"; el script ya toma solo "Hoy".
+
+## Seguimiento sin respuesta o en espera
+
+Aplica a los casos en `entregado` (`ENT`, `EST`) y a los que esperan algo de soporte o del cliente. Lo usan `/mtto-fechas` y `/mtto-standup`.
+
+- **Sin respuesta de soporte:** han pasado 5 o más días hábiles desde la última entrega (correo de entrega, `entrega` de VTiger o primer `ENT` del historial,
+  la más reciente) y no hay respuesta posterior: ni correo externo (`sinRespuesta`) ni comentario en VTiger. Se sugiere sacarlo del seguimiento:
+  - `RSP` si lo entregado fue una corrección o un cambio de código: se toma por buena.
+  - `CEC` si no hubo cambio de código: apoyo a soporte (`AP`), consulta, configuración, explicación, ajuste de datos o sin corrección.
+  - Si no se sabe si hubo código, se pregunta.
+- **Soporte pidió tiempo para revisar** (lo dice su respuesta, un comentario o el standup) **o el fallo es intermitente** (se espera a que se repita):
+  no aplica lo anterior. El desarrollador indica el plazo antes de volver a preguntar, en la línea del standup
+  (`TT##### - F - ENT: soporte lo revisa, preguntar el 14/12`) o al aclarar el caso por DM. Si no lo indicó, se le pide que lo indique.
