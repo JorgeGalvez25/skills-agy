@@ -1,4 +1,4 @@
-// Uso: node generar.js YYYYMM datos.json [--sobrescribir]
+// Uso: node generar.js [YYYYMM] datos.json [--sobrescribir]
 // datos.json: salida de eventos.js ({ cambios, reaperturas, origenes }), revisada, con un campo opcional:
 //   "fallos": [{ tt, titulo, criticidad, fecha }]  sustituye la relación de /rfallos (solo en transición)
 const fs = require('fs');
@@ -125,11 +125,14 @@ async function reporteFallos(p, fallos, salida) {
 }
 
 async function main() {
-  const [clave, archDatos, bandera] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const sobrescribir = args.includes('--sobrescribir');
+  const pos = args.filter(a => a !== '--sobrescribir');
+  const [clave, archDatos] = /^\d{6}$/.test(pos[0] || '') ? [pos[0], pos[1]] : [undefined, pos[0]];
   const p = periodo(clave);
   if (!fs.existsSync(p.carpeta)) throw new Error(`No existe la carpeta ${p.carpeta}.`);
   if (!archDatos || !fs.existsSync(archDatos)) throw new Error('Falta el archivo JSON de datos.');
-  if (bandera !== '--sobrescribir')
+  if (!sobrescribir)
     for (const s of [p.salidaCambios, p.salidaFallos]) if (fs.existsSync(s)) throw new Error(`Ya existe ${s}. Usa --sobrescribir solo si el usuario lo autorizó.`);
   const datos = JSON.parse(fs.readFileSync(archDatos, 'utf8'));
   datos.cambios = datos.cambios || []; datos.reaperturas = datos.reaperturas || []; datos.origenes = datos.origenes || [];

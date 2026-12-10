@@ -1,10 +1,10 @@
 ---
 name: rcalidad
-description: 'Genera los reportes mensuales de los indicadores 2 y 3 del Departamento de Mantenimiento — "Tasa de éxito de cambios liberados" y "Resolución definitiva de fallos" — a partir de los eventos LDP (antes LIBERADO) / REABIERTO / ORIGEN del canal de Slack #mtto y de la relación de fallos de /rfallos. Recibe el mes a reportar como YYYYMM (los casos de ese mes, con 30 días de seguimiento) y se ejecuta al mes siguiente. Crea MMYYYY_TasaExitoCambios.xlsx y MMYYYY_ResolucionDefinitivaFallos.xlsx. Usar cuando digan "/rcalidad YYYYMM", "indicadores 2 y 3", "tasa de éxito de cambios", "resolución definitiva de fallos" o "reaperturas del mes".'
-argument-hint: YYYYMM
+description: 'Genera los reportes mensuales de los indicadores 2 y 3 del Departamento de Mantenimiento — "Tasa de éxito de cambios liberados" y "Resolución definitiva de fallos" — a partir de los eventos LDP (antes LIBERADO) / REABIERTO / ORIGEN del canal de Slack #mtto y de la relación de fallos de /rfallos. Por omisión reporta el mes anterior, o cualquier mes YYYYMM indicado (los casos de ese mes, con 30 días de seguimiento), y se ejecuta al mes siguiente. Crea MMYYYY_TasaExitoCambios.xlsx y MMYYYY_ResolucionDefinitivaFallos.xlsx. Usar cuando digan "/rcalidad", "/rcalidad YYYYMM", "indicadores 2 y 3", "tasa de éxito de cambios", "resolución definitiva de fallos" o "reaperturas del mes".'
+argument-hint: [YYYYMM]
 ---
 
-# Indicadores 2 y 3 — Calidad de entregas (/rcalidad YYYYMM)
+# Indicadores 2 y 3 — Calidad de entregas (/rcalidad [YYYYMM])
 
 Generas la evidencia mensual de dos indicadores del jefe de Mantenimiento (Jorge Gálvez):
 
@@ -22,7 +22,7 @@ Los scripts se ejecutan con `node` desde la herramienta `run_command` con rutas 
 
 ## Reglas que no se negocian
 
-1. **Argumento:** `YYYYMM` = mes que se reporta y se evalúa (misma carpeta que `/rfallos`). Se ejecuta al mes siguiente: en octubre, `/rcalidad 202609` evalúa lo liberado y lo atendido en septiembre. Si falta o tiene otro formato, pregunta.
+1. **Argumento:** `YYYYMM` opcional = mes que se reporta y se evalúa (misma carpeta que `/rfallos`). Si no se indica, toma el **mes anterior al actual** (p. ej. en octubre, `/rcalidad` evalúa septiembre `202609`). Solo pregunta si se dio un valor con formato distinto a `YYYYMM`.
 2. **Ventana de seguimiento:** 30 días naturales desde la fecha base (fecha de la LDP del cambio o fecha real de respuesta del fallo), inclusive, cortada a la fecha de ejecución. Los casos de fin de mes tienen seguimiento parcial; la fecha de corte se informa solo en el chat, no en el Excel.
 3. **Fuente:** los eventos del canal #mtto (formato de `GUIA_CANAL.md`) y la relación de `/rfallos` del mismo mes. Nunca inventes un evento. Lo que no está registrado no cuenta, salvo que el usuario lo confirme en el chat.
 4. **Sin reacciones de validación:** todo evento bien escrito cuenta. Las dudas (ver paso 4) se resuelven preguntando al usuario antes de generar.
@@ -44,7 +44,7 @@ Los scripts se ejecutan con `node` desde la herramienta `run_command` con rutas 
 ## Paso 1 — Preparar
 
 ```powershell
-node "C:\Users\jorge\.gemini\config\skills\rcalidad\scripts\preparar.js" YYYYMM
+node "C:\Users\jorge\.gemini\config\skills\rcalidad\scripts\preparar.js" [YYYYMM]
 ```
 
 Devuelve `mes`, `periodo`, `finSeguimiento`, `corte`, `seguimientoCompleto`, `slack` (canal y fechas `after`/`before` para buscar),
@@ -136,10 +136,10 @@ Los comentarios generales (transición, eventos confirmados, baja muestra) se in
 ## Paso 5 — Generar
 
 ```powershell
-node "C:\Users\jorge\.gemini\config\skills\rcalidad\scripts\generar.js" YYYYMM "<scratchpad>/datos.json"
+node "C:\Users\jorge\.gemini\config\skills\rcalidad\scripts\generar.js" [YYYYMM] "<scratchpad>/datos.json"
 ```
 
-(`--sobrescribir` como tercer argumento solo con autorización.) Crea en `$RAIZ\YYYYMM`:
+(`--sobrescribir` solo con autorización.) Crea en `$RAIZ\YYYYMM`:
 
 - **`MMYYYY_TasaExitoCambios.xlsx`** — detalle `Caso | Tipo | Cliente | Fecha de liberación | Fin de seguimiento (=D+30) | Incidencia atribuible | Fecha de incidencia | Sin fallo (=IF(F="","Sí","No"))`, y debajo el resumen: periodo evaluado, cambios evaluables, sin fallo, tasa de éxito y clasificación (fórmulas).
 - **`MMYYYY_ResolucionDefinitivaFallos.xlsx`** — detalle `Título | Criticidad | Fecha real de respuesta | Fin de seguimiento | Reapertura o recurrencia | Fecha | Sin reapertura`, resumen por criticidad P1–P4 (`COUNTIF`/`COUNTIFS`), total, clasificación y periodo evaluado.

@@ -1,4 +1,4 @@
-// Uso: node preparar.js YYYYMM
+// Uso: node preparar.js [YYYYMM]
 // Imprime en JSON el periodo evaluado, la ventana de búsqueda en Slack, el universo de fallos y las rutas de salida.
 const fs = require('fs');
 const { periodo, leerRelacionFallos, sumarDias, dmy, iso, hoy } = require('./comun');

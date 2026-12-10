@@ -38,16 +38,23 @@ const fechaSlack = ts => { const d = new Date((parseFloat(ts) + DESFASE_SLACK_H 
 const tt = s => { const m = String(s || '').match(/TT\s*-?\s*(\d{4,})/i); return m ? 'TT' + m[1] : null; };
 const numTT = s => +String(s).replace(/\D/g, '');
 
-// Valida YYYYMM (mes que se reporta y se evalúa) y arma el periodo y las rutas
+// Mes anterior al actual en formato YYYYMM
+function mesAnterior(ref = new Date()) {
+  const d = new Date(ref.getFullYear(), ref.getMonth() - 1, 1);
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}`;
+}
+
+// Valida YYYYMM (si se omite, toma el mes anterior) y arma el periodo y las rutas
 function periodo(clave) {
-  if (!/^\d{6}$/.test(clave || '')) throw new Error(`Clave inválida "${clave}". Formato esperado: YYYYMM (ej. 202609).`);
-  const a = +clave.slice(0, 4), m = +clave.slice(4);
-  if (m < 1 || m > 12) throw new Error(`Mes inválido en "${clave}".`);
+  const c = clave || mesAnterior();
+  if (!/^\d{6}$/.test(c)) throw new Error(`Clave inválida "${c}". Formato esperado: YYYYMM (ej. 202609).`);
+  const a = +c.slice(0, 4), m = +c.slice(4);
+  if (m < 1 || m > 12) throw new Error(`Mes inválido en "${c}".`);
   const inicio = utc(a, m, 1), fin = sumarDias(m === 12 ? utc(a + 1, 1, 1) : utc(a, m + 1, 1), -1);
-  const carpeta = path.join(RAIZ, clave);
+  const carpeta = path.join(RAIZ, c);
   const prefijo = pad(m) + a;
   return {
-    clave, inicio, fin,
+    clave: c, inicio, fin,
     // Lo liberado o cerrado el último día del mes termina su seguimiento aquí
     finSeguimiento: sumarDias(fin, DIAS_SEGUIMIENTO),
     carpeta,
@@ -78,6 +85,6 @@ const clasificar = (pct, umbrales) => pct === null ? 'N/A'
   : pct >= umbrales[0] ? 'EXCELENTE' : pct >= umbrales[1] ? 'BUENO' : pct >= umbrales[2] ? 'REGULAR' : 'NO ACEPTABLE';
 
 module.exports = {
-  RAIZ, DIAS_SEGUIMIENTO, MATRIZ, utc, sumarDias, dmy, iso, hoy, fecha, fechaSlack, tt, numTT,
+  RAIZ, DIAS_SEGUIMIENTO, MATRIZ, utc, sumarDias, dmy, iso, hoy, mesAnterior, fecha, fechaSlack, tt, numTT,
   periodo, leerRelacionFallos, clasificar
 };
