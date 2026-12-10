@@ -1,10 +1,10 @@
 ---
 name: rfallos
-description: Genera la relación mensual de fallos atendidos del Departamento de Mantenimiento (indicador 1, "Cumplimiento de atención de fallos según criticidad") para cualquier mes. Recibe el mes como YYYYMM (año de 4 dígitos + mes de 2 dígitos, p. ej. 202610 o 202701), lee la exportación de VTiger de la carpeta de ese mes (si no está, la arma desde VTiger), asigna la criticidad P1–P4 de cada caso según su título y crea MMYYYY_RelacionFallosAtendidos.xlsx con el formato oficial. Usar cuando digan "/rfallos YYYYMM", "rfallos <mes>", "relación de fallos atendidos de <mes>" o "genera el indicador de fallos del mes".
-argument-hint: YYYYMM
+description: Genera la relación mensual de fallos atendidos del Departamento de Mantenimiento (indicador 1, "Cumplimiento de atención de fallos según criticidad") para el mes anterior por omisión o para cualquier mes YYYYMM indicado. Consulta directo los casos en VTiger, asigna la criticidad P1–P4 de cada caso según su título y crea directamente el reporte final MMYYYY_RelacionFallosAtendidos.xlsx con el formato oficial (sin generar el .xls intermedio de VTiger). Usar cuando digan "/rfallos", "/rfallos YYYYMM", "rfallos <mes>", "relación de fallos atendidos" o "genera el indicador de fallos del mes".
+argument-hint: [YYYYMM]
 ---
 
-# Relación mensual de fallos atendidos (/rfallos YYYYMM)
+# Relación mensual de fallos atendidos (/rfallos [YYYYMM])
 
 Generas el reporte de evidencia del **indicador 1 — Cumplimiento de atención de fallos según criticidad** del jefe de Mantenimiento.
 El Excel lo crea **siempre** el script `scripts/generar.js`, nunca a mano ni con otro código, para que el estilo sea idéntico todos los meses.
@@ -16,9 +16,9 @@ Los scripts son de **Node** (`node`); no pasarlos a Python. Ejecuta los scripts 
 
 ## Reglas que no se negocian
 
-1. **Argumento:** clave `YYYYMM` de 6 dígitos para **cualquier mes** (año de 4 dígitos + mes 01–12). Ejemplos: `202610` = octubre de 2026, `202701` = enero de 2027. Los nombres de carpeta y archivos se derivan de esa clave (carpeta `YYYYMM`, archivos `MMYYYY_...`); nunca asumas un mes fijo. Si no viene o tiene otro formato, pregunta el mes y no continúes.
+1. **Argumento:** clave `YYYYMM` opcional de 6 dígitos para **cualquier mes** (año de 4 dígitos + mes 01–12). Si no se indica, toma por omisión el **mes anterior** al actual (ej. en diciembre de 2026 usa `202611`). Los nombres de carpeta y archivos se derivan de esa clave (carpeta `YYYYMM`, archivo `MMYYYY_RelacionFallosAtendidos.xlsx`). Si viene con un formato inválido, pregunta el mes y no continúes.
 2. **No crees carpetas.** La carpeta `$RAIZ\YYYYMM` ya debe existir. Si falta, avisa al usuario y detente.
-3. **No modifiques la exportación de VTiger** ni ningún otro archivo de la carpeta del mes. Solo se crean `MMYYYY_RelacionFallosAtendidos.xlsx` y, si no había exportación, `MMYYYY_RelacionFallosAtendidos.xls` con el Paso 0.
+3. **Solo genera el reporte final.** No modifiques archivos existentes ni crees el `.xls` intermedio de VTiger en la carpeta del mes; el único archivo que se crea ahí es `MMYYYY_RelacionFallosAtendidos.xlsx`.
 4. **No sobrescribas.** Si el xlsx de salida ya existe (`salidaExiste: true`), pregunta antes. Usa `--sobrescribir` solo con autorización explícita para ese mes.
 5. **No cambies el estilo ni el script** para un mes en particular. Si algo no encaja (columnas distintas, fechas raras), detente y pregunta.
 6. **Integridad:** no ajustes criticidades para mejorar el porcentaje. La criticidad se decide por el impacto que describe el título, no por el tiempo que tardó el caso.
@@ -39,33 +39,21 @@ Los scripts son de **Node** (`node`); no pasarlos a Python. Ejecuta los scripts 
 
 Si el usuario cambia algún objetivo, actualiza `OBJETIVOS` en `$SK\scripts\comun.js`, esta tabla y la hoja "Guía de indicadores" de `$RAIZ\Indicadores_Depto_Mantenimiento_Actualizados.xlsx`.
 
-## Entrada esperada
+## Fuente de datos
 
-- Carpeta: `$RAIZ\YYYYMM`.
-- Archivo: exportación del reporte de VTiger **"Relacion fallos atendidos"** (Clase = Proyectos; Tipo = Fallo, Apoyo a soporte o Piloto; Suite = I-Gas; Fecha real de respuesta dentro del mes de la clave; en VTiger se usa el filtro "Mes anterior" cuando se exporta al mes siguiente o un rango de fechas para cualquier otro mes), nombrada `MMYYYY_RelacionFallosAtendidos.xls`. Por ejemplo, para `202610` es `102026_RelacionFallosAtendidos.xls` y para `202701` es `012027_RelacionFallosAtendidos.xls`.
-  - Si tiene otro nombre pero es el único `*RelacionFallosAtendidos*.xls/.xlsx/.csv` de la carpeta, el script lo usa. Si hay varios, el script falla y debes preguntar cuál usar.
-- Columnas obligatorias (primera hoja, encabezados en la fila 1): `Id Caso`, `Título`, `Tipo`, `Estatus fallo`, `Asignación de caso`, `Fecha real de respuesta`. Las fechas vienen como `dd-mm-aaaa` (con o sin hora).
-
-## Paso 0 — Exportación desde VTiger (solo si falta)
-
-Si la carpeta del mes no tiene exportación, ármala directo de VTiger en lugar de pedirla:
-
-```powershell
-node "C:\Users\jorge\.gemini\config\skills\rfallos\scripts\exportar.js" YYYYMM
-```
-
-Aplica el filtro del reporte "Relacion fallos atendidos" (Proyectos, I-Gas, Fallo/Apoyo a soporte/Piloto, Fecha real de respuesta en el mes), con sus 11 columnas, y crea `MMYYYY_RelacionFallosAtendidos.xls`.
-Usa `C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js` (credenciales en `C:\Users\jorge\.mtto\vtiger.json`; nunca las muestres). No sobrescribe una exportación existente. Si VTiger falla, pide la exportación manual.
+- Carpeta destino: `$RAIZ\YYYYMM` (ya debe existir).
+- Por omisión, los scripts consultan directo a VTiger mediante `C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js` (credenciales en `C:\Users\jorge\.mtto\vtiger.json`; nunca las muestres) aplicando los filtros del reporte **"Relacion fallos atendidos"** (Clase = Proyectos; Tipo = Fallo, Apoyo a soporte o Piloto; Suite = I-Gas; Fecha real de respuesta dentro del mes) y generan únicamente `MMYYYY_RelacionFallosAtendidos.xlsx`.
+- **Respaldo con archivo manual:** solo si VTiger falla o el usuario proporciona una exportación manual (`*RelacionFallosAtendidos*.xls/.xlsx/.csv`), agrega `--archivo` (para buscarlo en la carpeta del mes) o `--archivo "<ruta>"` tanto en `extraer.js` como en `generar.js`. Columnas obligatorias: `Id Caso`, `Título`, `Tipo`, `Estatus fallo`, `Asignación de caso`, `Fecha real de respuesta`.
 
 ## Paso 1 — Extraer y validar los casos
 
 ```powershell
-node "C:\Users\jorge\.gemini\config\skills\rfallos\scripts\extraer.js" YYYYMM
+node "C:\Users\jorge\.gemini\config\skills\rfallos\scripts\extraer.js" [YYYYMM]
 ```
 
-Devuelve un JSON con `entrada`, `salida`, `salidaExiste`, `evaluables[]` (id, tipo, estatus, asignacion, respuesta, titulo), `cancelados[]` y `avisos[]`.
+Omite `YYYYMM` cuando no se indique mes para que el script tome el mes anterior. Devuelve un JSON con `clave`, `fuente`, `salida`, `salidaExiste`, `evaluables[]` (id, tipo, estatus, asignacion, respuesta, titulo), `cancelados[]` y `avisos[]`.
 
-- Si termina con `ERROR:`, muéstrale el mensaje al usuario y detente (carpeta inexistente, archivo faltante, columnas faltantes, etc.).
+- Si termina con `ERROR:`, muéstrale el mensaje al usuario y detente (carpeta inexistente, falla de VTiger, etc.). Si VTiger falló, ofrece continuar con una exportación manual usando `--archivo`.
 - Si `salidaExiste` es `true`, pregunta si se sobrescribe (regla 4).
 - Si hay `avisos` (casos sin fecha, con respuesta fuera del mes, con respuesta anterior a la asignación o duplicados), pregúntale al usuario qué hacer antes de continuar. El script de generación no acepta casos evaluables sin fechas.
 
@@ -112,7 +100,7 @@ Escribe las criticidades en un JSON del scratchpad (no en la carpeta del mes) co
 node "C:\Users\jorge\.gemini\config\skills\rfallos\scripts\generar.js" YYYYMM "<ruta>/criticidades.json"
 ```
 
-Agrega `--sobrescribir` como tercer argumento solo si el usuario lo autorizó. El script valida que todos los evaluables tengan una criticidad válida y que no sobren IDs. Si falla, corrige el JSON (no el script) y vuelve a ejecutarlo.
+Agrega `--sobrescribir` solo si el usuario lo autorizó (y `--archivo` solo si se usó exportación manual). Usa la `clave` devuelta en el Paso 1. El script valida que todos los evaluables tengan una criticidad válida y que no sobren IDs. Si falla, corrige el JSON (no el script) y vuelve a ejecutarlo.
 
 Salida: `$RAIZ\YYYYMM\MMYYYY_RelacionFallosAtendidos.xlsx`, y en consola un JSON con `feriadosDescontados`, `total`, `cumplen`, `cumplimiento`, `clasificacion`, `promedioDias`, `resumen` (por P1–P4), `incumplidos[]` y `cancelados[]`.
 

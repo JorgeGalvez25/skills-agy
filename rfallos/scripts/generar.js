@@ -1,18 +1,21 @@
-// Uso: node generar.js YYYYMM criticidades.json [--sobrescribir]
+// Uso: node generar.js [YYYYMM] criticidades.json [--sobrescribir] [--archivo [ruta]]
 // criticidades.json: { "TT######": "P1|P2|P3|P4", ... } con todos los casos evaluables (no cancelados).
 const fs = require('fs');
 const ExcelJS = require('exceljs');
-const { OBJETIVOS, rutasMes, leerCasos, feriadosEntre, diasHabiles, dmy, esCancelado } = require('./comun');
+const { OBJETIVOS, rutasMes, parsearArgs, obtenerCasos, feriadosEntre, diasHabiles, dmy, esCancelado } = require('./comun');
 
 async function main() {
-  const [clave, archCrit, bandera] = process.argv.slice(2);
+  const { pos, sobrescribir, archivo } = parsearArgs(process.argv.slice(2));
+  const tieneClave = /^\d{6}$/.test(pos[0] || '');
+  const clave = tieneClave ? pos[0] : null;
+  const archCrit = tieneClave ? pos[1] : pos[0];
   const r = rutasMes(clave);
   if (!archCrit || !fs.existsSync(archCrit)) throw new Error('Falta el archivo JSON de criticidades.');
-  if (fs.existsSync(r.salida) && bandera !== '--sobrescribir')
+  if (fs.existsSync(r.salida) && !sobrescribir)
     throw new Error(`Ya existe ${r.salida}. Usa --sobrescribir solo si el usuario lo autorizó.`);
   const crit = JSON.parse(fs.readFileSync(archCrit, 'utf8'));
 
-  const casos = leerCasos(r.entrada);
+  const { casos } = await obtenerCasos(r, archivo);
   const num = c => +c.id.replace(/\D/g, '');
   const ev = casos.filter(c => !esCancelado(c)).sort((a, b) => num(a) - num(b));
   const canc = casos.filter(esCancelado).sort((a, b) => num(a) - num(b));
