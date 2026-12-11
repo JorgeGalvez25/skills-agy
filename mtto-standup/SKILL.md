@@ -234,10 +234,14 @@ El script es estricto a propósito. Antes de redactar, descarta o matiza:
   Si respondió que lo corregiría y no lo hizo, igual. Si lo aclaró y Jorge aceptó la aclaración, el script ya lo excluye.
 - Si un punto de la retro anterior ya está corregido en el standup, puedes agregar al borrador un "Gracias por corregir X" (una línea, no una viñeta por punto).
 - Agrega lo que el script no ve y salte a la vista leyendo los mensajes: estatus contradictorios en el mismo mensaje, descripciones que no corresponden al TT de días anteriores, actividades que llevan días sin TT (salvo las de JAG de Martín, ver "Excepción JAG"), etc.
-- **Seguimiento sin respuesta o en espera** (regla de `C:\Users\jorge\.gemini\config\skills\mtto-comun\vocabulario.md`; léela): revisa cada caso en `ENT`/`EST`, o en espera de soporte o de que se repita un intermitente, con los correos (`sinRespuesta`, fecha de la entrega) y el historial.
-  - Sin respuesta tras 5 días hábiles desde la entrega: viñeta al colaborador ("TT##### lleva desde el dd/mm sin respuesta de soporte; como fue corrección de código, mándalo a RSP" o "…; como no hubo cambio de código, ciérralo con CEC"). Si no sabes si hubo código, pregúntaselo.
+- **Seguimiento sin respuesta o en espera** (regla de `C:\Users\jorge\.gemini\config\skills\mtto-comun\vocabulario.md`; léela): revisa cada caso en `ENT`/`EST` (y cambios en `PIL` o pasando a `RSP`), o en espera de soporte o de que se repita un intermitente, con los correos (`sinRespuesta`, fecha de la entrega) y el historial.
+  - **Fallos y AP** — sin respuesta tras 5 días hábiles desde la entrega: viñeta al colaborador ("TT##### lleva desde el dd/mm sin respuesta de soporte; como fue corrección de código, mándalo a RSP" o "…; como no hubo cambio de código, ciérralo con CEC"). Si no sabes si hubo código, pregúntaselo.
+  - **Cambios (`C`)** — tras **10 días naturales** desde la entrega sin reportes de fallo ni atención de falla en los standups (o al pasar a `RSP` limpio), el cambio se considera limpio. Cruza el cliente con VTiger (`vtiger.js casos`, sin citar VTiger en el borrador por regla 8):
+    - **Cobrado** (cliente ≠ `IMAGENSOFT`): viñeta recordándole **mandar la carta de aceptación al cliente** (y mandarlo a `RSP` si sigue en seguimiento).
+    - **Interno** (cliente = `IMAGENSOFT`): viñeta recordándole **informar a Evelyn de Procesos que el cambio ya es encuestable y se puede hablar al cliente para validar su satisfacción con el proceso** (y mandarlo a `RSP` si aplica).
+    - Si falta el dato del cliente: recordatorio condicional con ambas opciones (cobrado → carta de aceptación; interno → avisar a Evelyn).
   - Soporte pidió tiempo o el fallo es intermitente y la línea no trae plazo (ni una aclaración del TT en `aclaraciones.json`): viñeta pidiéndole que indique en la línea cuándo vuelve a preguntar (`TT##### - F - ENT: soporte lo revisa, preguntar el dd/mm`).
-  - Las dos van también en "Para ti", con la fecha de entrega y los días hábiles transcurridos. Un plazo que el colaborador dé por DM se propone como aclaración (`regla: "seguimiento"`, `tt`, `hasta` = el plazo).
+  - Todas van también en "Para ti", con la fecha de entrega y los días transcurridos. Un plazo que el colaborador dé por DM se propone como aclaración (`regla: "seguimiento"`, `tt`, `hasta` = el plazo).
 
 ## Paso 4 — Presentar a Jorge (en el chat)
 
