@@ -26,7 +26,7 @@ let fallas = 0, hallazgos = 0;
 for (const d of dias) {
   const fecha = `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
   const p = spawnSync(process.execPath, [REVISAR, MENSAJES, fecha], { encoding: 'utf8',
-    env: { ...process.env, MTTO_ACLARACIONES: path.join(AQUI, 'aclaraciones.json'), MTTO_CORREOS: path.join(AQUI, 'correos.json'), MTTO_FERIADOS_EXTRA: path.join(AQUI, 'sin-feriados-extra.json') } });
+    env: { ...process.env, MTTO_ACLARACIONES: path.join(AQUI, 'aclaraciones.json'), MTTO_CORREOS: path.join(AQUI, 'correos.json'), MTTO_FERIADOS_EXTRA: path.join(AQUI, 'sin-feriados-extra.json'), MTTO_RECORDATORIOS: path.join(AQUI, 'sin-recordatorios.json') } });
   if (p.status !== 0) { console.log(`✗ ${fecha}: revisar.js terminó con error\n${p.stderr || p.stdout}`); fallas++; continue; }
   const arch = path.join(ESPERADO, `${d}.json`);
   const actual = JSON.parse(p.stdout);

@@ -24,6 +24,7 @@ de mensaje directo por colaborador y **solo dejas en Slack, como borrador, los q
 **Comunes:** `C:\Users\jorge\.gemini\config\skills\mtto-comun` — equipo y canal (`equipo.json`), caché compartida de #mtto (`canal.md`, `canal.js`) y el parser de standups (`standup.js`), que también usan `/mtto-rendimiento`, `/mtto-fechas` y `/mtto-quincenal`.
 **Aclaraciones:** `C:\Users\jorge\.claude\skills\mtto-standup\aclaraciones.json` (persistente; el script lo lee solo; ver "Aclaraciones" al final).
 **Correos:** caché `C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/correos_mtto.json` (la arma `mtto-comun/correos.ps1`; `revisar.js` la lee solo y, sin ella, la revisión funciona sin correos).
+**Recordatorios:** `C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/recordatorios_standup.json` (compartido entre Claude y Antigravity; `revisar.js` devuelve los pendientes vigentes según la fecha actual en `recordatorios[]`).
 **VTiger:** estado actual de los casos con `C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js` (Paso 2b). Es evidencia adicional; no reemplaza a los correos. Credenciales en `C:\Users\jorge\.mtto\vtiger.json`; nunca las muestres.
 **Pruebas:** después de cambiar una regla en `revisar.js` o en `mtto-comun\standup.js`, corre `node "C:/Users/jorge/.gemini/config/skills/mtto-standup/pruebas/probar.js"` (ver "Pruebas" al final).
 
@@ -265,6 +266,7 @@ Hola <nombre>, revisé tu standup del dd/mm contra los de días anteriores y enc
    Tono cordial y directo, tuteo, sin "hoy" para referirse al standup revisado ("ayer"/"antier" si aplica, o su día y fecha), sin regaños ni adjetivos. Máximo 5 viñetas por persona (prioriza: IDs, desaparece/cambio-id, retrocesos/sin-rsp/eventos, seguimiento sin respuesta o sin plazo, copiado/estructura/formato, ortografía).
    El mensaje sale de la cuenta de Jorge, así que no se firma. Un standup faltante no lleva borrador (regla 6); solo si Jorge lo pide:
    "Hola <nombre>, no encontré tu standup del dd/mm en #mtto. ¿Me ayudas a publicarlo?".
+   Si `revisar.js` devuelve `recordatorios[]` vigentes, inclúyelos también en el borrador del colaborador (aunque no tenga standup ni otros hallazgos ese día; al ser encargos explícitos de Jorge, se incluyen tal cual) y muéstralos en "Para ti". Cuando Jorge autorice dejar ese borrador en el Paso 5, márcalos con `"hecho": true` en `recordatorios_standup.json`.
 5. Termina preguntando a quién se le deja el borrador, qué correcciones se dejan y qué aclaraciones se guardan.
 
 ## Paso 5 — Dejar borradores y guardar (solo con autorización)

@@ -16,6 +16,7 @@ const canal = require(path.join(COMUN, 'canal'));
 const { pedidos } = require(path.join(COMUN, 'correos'));
 const ARCH_ACLARACIONES = process.env.MTTO_ACLARACIONES || path.join(process.env.USERPROFILE || require('os').homedir(), '.claude', 'skills', 'mtto-standup', 'aclaraciones.json');   // compartido con Claude; la variable es para las pruebas
 const ARCH_CORREOS = process.env.MTTO_CORREOS || 'C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/correos_mtto.json';   // caché de correos de los casos (mtto-comun/correos.ps1)
+const ARCH_RECORDATORIOS = process.env.MTTO_RECORDATORIOS || 'C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/recordatorios_standup.json';
 
 const VENTANA_DIAS = 10;       // días naturales de standups anteriores a la fecha revisada que se comparan
 const DIAS_ESTANCADO = 5;      // días hábiles con el mismo estatus
@@ -487,6 +488,13 @@ try {
   }
   resultado.ttCompartidos = Object.entries(duenos).filter(([, s]) => s.size > 1)
     .map(([tt, s]) => ({ tt, colaboradores: [...s], ...(testers[tt] ? { tester: [...testers[tt]] } : {}) }));
+  if (fs.existsSync(ARCH_RECORDATORIOS)) {
+    const ahora = new Date();
+    const hoyLocal = utc(ahora.getFullYear(), ahora.getMonth() + 1, ahora.getDate());
+    const recs = JSON.parse(fs.readFileSync(ARCH_RECORDATORIOS, 'utf8')).filter(r =>
+      !r.hecho && (!r.desde || leerFecha(r.desde).dia <= hoyLocal) && (!r.hasta || hoyLocal <= leerFecha(r.hasta).dia));
+    if (recs.length) resultado.recordatorios = recs;
+  }
   resultado.ventana = { standups: Object.values(standups).flat().length, eventos: eventos.length, aclaraciones: aclaraciones.length };
   console.log(JSON.stringify(resultado, null, 2));
 } catch (e) {
