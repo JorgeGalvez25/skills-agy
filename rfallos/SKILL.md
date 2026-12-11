@@ -77,16 +77,23 @@ Criterios prácticos (calibrados con septiembre de 2026):
 | **P3** | Diferencias o datos incorrectos en reportes, liquidaciones, inventarios, CxC o saldos; reportes que no generan; tipos de pago mal relacionados; herramientas de migración; revisiones de "Apoyo a soporte" sin impacto operativo inmediato | `LIQUIDACIONES-NO SE ACTUALIZAN INVENTARIOS DE ACEITES` · `DIFERENCIAS EN LITROS ENTRE REPORTES` · `CXC-REPORTE ... NO DA` · `REPORTE DE FACTURAS DE CREDITO MUESTRA TODAS LAS ESTACIONES` · `APOYO A SOPORTE-REVISION FLUJO POR VEHICULO` |
 | **P4** | Falta una columna, error de formato o texto; detalle visual; solicitud de capacitación o consulta registrada como fallo | `REPORTE DE VENTAS POR RANGO NO SALE UNA COLUMNA` · `SOLICITA CAPACITACION PARA FLEXPLAY` |
 
+Precedentes de criticidad (decisiones previas de Jorge):
+
+| Patrón de título | Criticidad | Precedente |
+|---|---|---|
+| `LIQUIDACIONES-ERROR AL TRATAR DE LIQUIDAR` (ej. `TT107324 -INMOBILIARIA SAMICH-LIQUIDACIONES-ERROR AL TRATAR DE LIQUIDAR`) | P3 | Decisión de Jorge, 202611 |
+| `IGAS DESPACHADORES-TURNO NO ACTUALIZA EN APP AL RESTAURAR COMUNICACION` (ej. `TT108135 -EL TREBOL-IGAS DESÁCHADORES-TURNO NO ACTUALIZA EN APP AL RESTAURAR COMUNICACION`) | P3 | Decisión de Jorge, 202611 |
+
 Reglas de decisión:
 
 1. Si el título describe un **reporte** (aunque sea de facturación o liquidación), por defecto es P3. Solo sube si el título dice que impide la operación.
 2. Si afecta **facturación individual al cliente** (no se puede emitir, cancelar o timbrar una factura): P2 si hay alternativa evidente; P1 si la estación no puede facturar.
 3. "Apoyo a soporte" se clasifica igual que un fallo, por lo que describe el título.
 4. Si el título es demasiado vago para decidir (ej. `PANEL CLIENTE- TIPO DE PAGO`), usa P3 y márcalo como dudoso en la entrega.
-5. **Pregunta antes de generar** (con `ask_question`, varias preguntas por llamada) en estos casos:
-   - el título admite razonablemente dos criticidades **y** la diferencia cambia el "Cumple" de ese caso (compara sus días hábiles contra ambos objetivos);
-   - cualquier caso que vayas a clasificar como **P1**.
-   Si la duda no cambia el resultado, decide tú y solo menciónalo en la entrega.
+5. **Pregunta antes de generar** (con `ask_question`, varias preguntas por llamada) únicamente en estos casos:
+   - con la criticidad alternativa razonable el caso cambia de "Cumple" a "No cumple" (compara sus días hábiles contra ambos objetivos);
+   - cualquier caso que podría ser **P1**.
+   Si cumple con cualquier criticidad razonable, decide sin preguntar y solo menciónalo en "criticidades discutibles".
 
 Escribe las criticidades en un JSON del scratchpad (no en la carpeta del mes) con todos los IDs evaluables y nada más:
 

@@ -19,10 +19,12 @@ if (-not (Test-Path $out)) { New-Item -ItemType Directory $out | Out-Null; "CREA
 
 $antes = @(Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue | ForEach-Object Id)
 
-function Paso($nombre, $script, $argsPaso, $minutos) {
+function Paso($nombre, $script, $argsPaso, $minutos, [switch]$WinPS) {
   "== $nombre"
   # Start-Job: modo de ejecución en el que la automatización COM de Word responde
-  $j = Start-Job -FilePath "$sc\$script" -ArgumentList $argsPaso
+  # -PSVersion 5.1: WinRT (Windows.Data.Pdf) solo existe en Windows PowerShell
+  $extra = if ($WinPS -and $PSVersionTable.PSEdition -eq 'Core') { @{ PSVersion = '5.1' } } else { @{} }
+  $j = Start-Job -FilePath "$sc\$script" -ArgumentList $argsPaso @extra
   if (-not (Wait-Job $j -Timeout ($minutos * 60))) { Stop-Job $j; "ERROR: $nombre excedió $minutos min y se detuvo" }
   Receive-Job $j -ErrorVariable errs 2>$null
   foreach ($e in $errs) { "ERROR en ${nombre}: $e" }
@@ -37,6 +39,6 @@ Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue |
   Where-Object { $antes -notcontains $_.Id -and $_.MainWindowHandle -eq 0 } |
   ForEach-Object { "Cerrando $($_.Name) residual ($($_.Id))"; Stop-Process -Id $_.Id -Force }
 
-Paso 'render' 'render.ps1' @($out, $Png) 5
+Paso 'render' 'render.ps1' @($out, $Png) 5 -WinPS
 "SALIDA $out"
 Get-ChildItem $out -Filter *.pdf | ForEach-Object { "  {0}  {1:N0} KB" -f $_.Name, ($_.Length/1KB) }

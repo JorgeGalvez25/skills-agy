@@ -75,6 +75,6 @@ Ejemplo: `ORIGEN TT100003 <- TT100001 | la factura de contado falla desde que se
 | El TT sigue "Entregado, en espera de respuesta" o en RSP | No: va en el standup |
 | El caso se canceló | No: va en el standup como Cancelado |
 
-**Por qué importa:** cada cambio se sigue desde su entrega hasta **30 días** después de su LDP, y cada fallo atendido durante **30 días**. Registrar una reapertura **no es una falta**; lo que sí afecta es no registrarla. Si tienes duda de si algo es reapertura, origen o solicitud nueva, pregunta aquí antes de registrarlo.
+**Por qué importa:** cada cambio se sigue **10 días naturales** desde su entrega a soporte/cliente (sin esperar a la LDP; si en esos 10 días no se reportan fallos ni se atienden fallas en los standups, se considera limpio), y cada fallo atendido durante **30 días naturales**. Registrar una reapertura **no es una falta**; lo que sí afecta es no registrarla. Si tienes duda de si algo es reapertura, origen o solicitud nueva, pregunta aquí antes de registrarlo.
 
 Cualquier duda, por aquí. ¡Gracias!

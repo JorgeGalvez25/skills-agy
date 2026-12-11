@@ -1,0 +1,8 @@
+{
+  "name": "rindicadores-scripts",
+  "private": true,
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "xlsx": "^0.18.5"
+  }
+}

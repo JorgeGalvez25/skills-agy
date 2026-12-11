@@ -40,7 +40,7 @@ try {
     const fMsg = msg.ts ? fechaSlack(msg.ts) : fecha(msg.fecha);
     for (const bruta of String(msg.texto || '').split(/\r?\n/)) {
       const l = limpiar(bruta);
-      if (!CLAVE.test(l)) continue;
+      if (!CLAVE.test(l) || !new RegExp(TT, 'i').test(l)) continue;
       const base = { autor: msg.autor || null, fechaMensaje: dmy(fMsg), ts: msg.ts || null };
       let m;
       if ((m = l.match(RX.ldp))) {

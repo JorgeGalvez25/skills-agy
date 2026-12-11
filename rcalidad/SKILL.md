@@ -10,7 +10,7 @@ Generas la evidencia mensual de dos indicadores del jefe de Mantenimiento (Jorge
 
 | # | Indicador | Peso | Fórmula | Matriz |
 |---|---|---|---|---|
-| 2 | Tasa de éxito de cambios liberados | 15% | Cambios sin fallo atribuible ÷ cambios liberados × 100 | EXCELENTE ≥ 98% · BUENO 95–97.99% · REGULAR 90–94.99% · NO ACEPTABLE < 90% |
+| 2 | Tasa de éxito de cambios liberados | 15% | Cambios sin fallo atribuible ÷ cambios entregados en el mes × 100 | EXCELENTE ≥ 98% · BUENO 95–97.99% · REGULAR 90–94.99% · NO ACEPTABLE < 90% |
 | 3 | Resolución definitiva de fallos | 25% | Fallos sin reapertura ni recurrencia ÷ fallos cerrados × 100 | EXCELENTE ≥ 97% · BUENO 93–96.99% · REGULAR 85–92.99% · NO ACEPTABLE < 85% |
 
 Los Excel los crea **siempre** `scripts/generar.js`. Tu trabajo es: leer el canal, convertir los mensajes en eventos con `scripts/eventos.js`,
@@ -23,7 +23,7 @@ Los scripts se ejecutan con `node` desde la herramienta `run_command` con rutas 
 ## Reglas que no se negocian
 
 1. **Argumento:** `YYYYMM` opcional = mes que se reporta y se evalúa (misma carpeta que `/rfallos`). Si no se indica, toma el **mes anterior al actual** (p. ej. en octubre, `/rcalidad` evalúa septiembre `202609`). Solo pregunta si se dio un valor con formato distinto a `YYYYMM`.
-2. **Ventana de seguimiento:** 30 días naturales desde la fecha base (fecha de la LDP del cambio o fecha real de respuesta del fallo), inclusive, cortada a la fecha de ejecución. Los casos de fin de mes tienen seguimiento parcial; la fecha de corte se informa solo en el chat, no en el Excel.
+2. **Ventana de seguimiento:** **10 días naturales** para cambios desde su fecha de entrega a soporte/cliente (sin esperar a LDP; el principal evaluador es el cliente) y **30 días naturales** para fallos desde su fecha real de respuesta, inclusive, cortadas a la fecha de ejecución. Si algún seguimiento está parcial, la fecha de corte se informa solo en el chat, no en el Excel.
 3. **Fuente:** los eventos del canal #mtto (formato de `GUIA_CANAL.md`) y la relación de `/rfallos` del mismo mes. Nunca inventes un evento. Lo que no está registrado no cuenta, salvo que el usuario lo confirme en el chat.
 4. **Sin reacciones de validación:** todo evento bien escrito cuenta. Las dudas (ver paso 4) se resuelven preguntando al usuario antes de generar.
 5. **No crees carpetas ni sobrescribas.** Si la carpeta del mes no existe o las salidas ya existen, pregunta. Usa `--sobrescribir` solo con autorización explícita.
@@ -32,13 +32,12 @@ Los scripts se ejecutan con `node` desde la herramienta `run_command` con rutas 
 
 ## Definiciones
 
-- **Cambio evaluable (ind. 2):** un TT de tipo CAMBIO o MEJORA con un mensaje `LDP` cuya fecha (la del correo de LDP del tester) cae en el mes reportado. Un TT = un cambio; si hay varios se usa el primero.
-  Los `LIBERADO` publicados antes del 09/10/2026 (fecha de instalación) se leen igual que un LDP de cambio.
-- **LDP de fallos** (`LDP TT##### | FALLO | ...`): `eventos.js` los devuelve en `fallosLdp`. No cambian el ind. 3, cuyo universo y fecha base salen de `/rfallos`; sirven para cruzar contra la relación.
+- **Cambio evaluable (ind. 2):** un TT de tipo CAMBIO o MEJORA del equipo de Mantenimiento **entregado a soporte/cliente en el mes** (no se espera hasta la LDP; el principal evaluador es el cliente). Fecha base = fecha de entrega (la más temprana verificada entre correo de entrega, `cf_1104` de VTiger o primer `ENT` en standup de `#mtto`). Un TT = un cambio; si hay varias entregas se usa la primera del mes.
+- **LDP de fallos y cambios** (`LDP TT##### | ...`): `eventos.js` los sigue leyendo para cruce y trazabilidad, pero el universo del ind. 2 ya no depende de `LDP` (ni el del ind. 3, que sale de `/rfallos`).
 - **Fallo evaluable (ind. 3):** cada caso del detalle de `$RAIZ\YYYYMM\MMYYYY_RelacionFallosAtendidos.xlsx` (salida de `/rfallos`, ya sin cancelados). Fecha base = "Fecha real de respuesta".
-- **Incidencia:** hay un `REABIERTO` del mismo TT o un `ORIGEN TT_nuevo <- TT_evaluado` en la ventana. Con una basta para que el caso quede en "No".
-  - **Cambios:** la reapertura ocurre cuando el caso pasa de RSP (Revisión SCRUM Pendiente), CEC o Cancelado a revisión (desde el 16/10/2026; antes también de Entregado), es decir, **antes** de la LDP; después de la LDP ya no se reabre (un problema nuevo es otro TT, con ORIGEN). Por eso cuenta cualquier REABIERTO u ORIGEN anterior a la LDP más los 30 días posteriores.
-  - **Fallos:** los 30 días posteriores a la fecha real de respuesta.
+- **Incidencia:** con una basta para que el caso quede en "No".
+  - **Cambios (10 días naturales desde la entrega):** si dentro de los 10 días naturales posteriores a la fecha de entrega no se recibe ningún reporte de fallo, reapertura ni se atiende en los standups alguna situación de fallo de ese cambio (`REABIERTO`, `ORIGEN` o regreso a revisión/desarrollo por fallo), el cambio se considera **limpio ("Sí")**.
+  - **Fallos (30 días naturales desde la fecha real de respuesta):** un `REABIERTO` del mismo TT o un `ORIGEN TT_nuevo <- TT_evaluado` dentro de los 30 días posteriores.
 - `ORIGEN` sirve para ambos indicadores: si el TT anterior es un cambio, cuenta en el 2; si es un fallo, en el 3.
 
 ## Paso 1 — Preparar
@@ -75,7 +74,7 @@ Canal **#mtto**, privado, ID `C02CGD1D9NX`. Ejecuta con `run_command` el helper 
 - Palabras clave: `LDP`, luego `LIBERADO` (eventos publicados antes del 09/10/2026), `REABIERTO` y `ORIGEN`.
 - `after:<slack.after>` para LDP y LIBERADO; para REABIERTO y ORIGEN usa `after:<slack.afterIncidencias>` (desde que existen los eventos), porque las de un cambio pueden ser de meses anteriores a su LDP.
 - El helper pagina hasta agotar resultados y los deja en orden cronológico (más antiguo primero), con el texto completo de cada mensaje.
-- La guía de registro es el mensaje fijado del 07/10/2026 (ts `1791397394.905699`); sus ejemplos llevan prefijo y no son eventos. Si aparece en los resultados, ignóralo.
+- Las guías de registro son los mensajes del 07/10/2026 (ts `1791397394.905699`, fijado) y del 02/11/2026 (ts `1793644437.922729`); sus ejemplos no son eventos. Si aparecen en los resultados, ignóralos.
 - La búsqueda de `LDP` también trae standups ("en espera de LDP", `TT#####: LDP`). `eventos.js` solo toma las líneas que **empiezan** con la clave; el resto se ignora.
 
 Si el helper de Slack falla por el token (p. ej. error de autenticación o token expirado no renovable), avisa al usuario y detente.
@@ -97,13 +96,13 @@ Devuelve `cambios`, `fallosLdp`, `reaperturas`, `origenes`, `noLeidos` (líneas 
 
 ## Paso 3 — Barrido de control (menciones sin etiqueta) [subagente]
 
-Para detectar reaperturas que no se registraron con el formato, busca cada TT evaluado (fallos del paso 1 y cambios del mes) en el canal:
-`node "C:\Users\jorge\.gemini\config\scripts\slack.js" search "TT###### in:<#C02CGD1D9NX> after:<día anterior a su fecha base> before:<fecha base + 31 días>" "<scratchpad>\TT######.json"` (para los cambios, `after:<slack.afterIncidencias>`).
+Para detectar reaperturas o situaciones de fallo no etiquetadas, busca cada TT evaluado (fallos del paso 1 y cambios entregados en el mes) en el canal:
+`node "C:\Users\jorge\.gemini\config\scripts\slack.js" search "TT###### in:<#C02CGD1D9NX> after:<día anterior a su fecha base> before:<fecha base + 31 días>" "<scratchpad>\TT######.json"` (para los cambios basta `before:<fecha base + 11 días>`).
 
-Márcalo como **sospechoso** solo si una mención **posterior a la fecha base** (en los cambios, cualquiera hasta 30 días después de su LDP) indica que el problema regresó o la corrección no funcionó
-("reabre", "regresó", "otra vez", "de nuevo", "nuevamente", "persiste", "sigue fallando", "no quedó", "lo rechazaron", "volvió a").
-Que el TT siga en los standups como "Entregado, en espera de respuesta", "RSP" o "CEC" **no** es reapertura.
-Sí es reapertura que el caso pase de RSP, CEC o Cancelado a revisión o desarrollo (desde el 16/10/2026). Que pase de Entregado a revisión no lo es (antes del 16/10/2026 sí contaba), ni que pase de RSP a `REVPR` (corrección por observaciones al PR, desde el 28/10/2026; antes aparecía como "corrección para liberación"). Una vez iniciadas las pruebas (SDP, tester, integración) no hay reapertura: lo que encuentre el tester se corrige en el mismo TT hasta la LDP. No marques sospechosos en ese tramo. Los apoyos a soporte (tipo `AP`) nunca son reapertura.
+Márcalo como **sospechoso** solo si una mención **posterior a la fecha base** (dentro de los 10 días naturales para cambios o 30 días naturales para fallos) indica un reporte de fallo, reapertura o atención de falla del caso
+("reabre", "regresó", "otra vez", "de nuevo", "nuevamente", "persiste", "sigue fallando", "no quedó", "lo rechazaron", "volvió a", o en cambios un regreso a revisión/desarrollo por un fallo reportado tras la entrega).
+Que el TT siga en los standups como "Entregado, en espera de respuesta", "Piloto", "RSP" o "CEC" **no** es incidencia.
+En fallos, pasar de Entregado a revisión no es reapertura (antes del 16/10/2026 sí contaba); sí lo es pasar de RSP, CEC o Cancelado a revisión o desarrollo. Que pase de RSP a `REVPR` (observaciones al PR) o que el tester encuentre algo durante pruebas (SDP/tester/integración) **no** cuenta como incidencia. Los apoyos a soporte (tipo `AP`) nunca cuentan.
 
 ## Paso 3b — Contrastar con VTiger
 
@@ -115,11 +114,21 @@ Credenciales en `C:\Users\jorge\.mtto\vtiger.json`; nunca las muestres. Si VTige
    ```
    El `tipo` de VTiger decide si un LDP es de cambio o de fallo: si coincide con el evento, no preguntes; si no coincide, pregúntalo en el paso 4 citando VTiger.
    Para cada sospechoso, lee los comentarios con `vtiger.js caso TT#####`: un comentario de soporte o del cliente que diga que el problema regresó es evidencia, y uno que diga que es una solicitud nueva la descarta. Cítalo en la pregunta.
-2. **Cambios liberados sin LDP:** cambios que VTiger tiene liberados en el mes y no tienen evento:
+2. **Cambios entregados en el mes (universo del ind. 2):** consulta en VTiger los cambios entregados en el mes (`cf_1104`) y crúzalos con los standups (`canal.js estado`) y correos de entrega (`correos_mtto.json`):
    ```powershell
-   node "C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js" query "SELECT ticket_no,ticket_title,cf_1086,cf_901 FROM HelpDesk WHERE cf_751='Proyectos' AND cf_867='Cambio' AND cf_901>='AAAA-MM-01' AND cf_901<='AAAA-MM-<último día>'"
+   node "C:\Users\jorge\.gemini\config\skills\mtto-comun\vtiger.js" query "SELECT ticket_no,ticket_title,cf_867,cf_1086,cf_1104 FROM HelpDesk WHERE cf_751='Proyectos' AND cf_867='Cambio' AND cf_1104>='AAAA-MM-01' AND cf_1104<='AAAA-MM-<último día>'"
    ```
-   Cada uno sin `LDP` en `datos.json` va al paso 4 (¿se agrega con la fecha de liberación de VTiger?). Al revés, un `LDP` cuya liberación en VTiger (`cf_901`) cae en otro mes, menciónalo en la entrega. La consulta solo trae los cambios que se liberaron por la API (`/vtiger`); si regresa vacía, no es error.
+   Filtra solo cambios asignados al equipo de Mantenimiento (`vtiger.js casos ...`) que tengan entrega real en el mes (correo de entrega o `ENT`/`PIL`/`RSP` en `#mtto`; descarta fechas `cf_1104` de cargas masivas sin entrega real). Con esos casos arma `datos.cambios` (`[{tt, tipo, cliente, fecha}]`) usando la fecha de entrega (en `dd/mm/aaaa`).
+
+## Criterios de decisión
+
+| Situación | Decisión automática | Se pregunta solo si... |
+|---|---|---|
+| Cambio con `cf_1104` en el mes por carga masiva en VTiger, sin correo de entrega ni `ENT` en `#mtto` en el mes (o de otro departamento) | **No se agrega.** Se menciona en la entrega si conviene aclarar por qué no entró (ej. TT104769 en 202611). | Solo si hay duda razonable de que sí se entregó ese mes. |
+| Cambio entregado en el mes (`cf_1104` + correo de entrega o `ENT` en `#mtto`), aunque no tenga `LDP` ni `RSP` todavía | **Sí se agrega** con su fecha de entrega y seguimiento de 10 días naturales (criterio de Jorge del 11/12/2026). | Nunca. |
+| Cambio entregado en el mes con 10 días naturales sin reporte de fallo ni atención de falla en los standups | Se considera **limpio ("Sí")**. | Nunca. |
+| `ORIGEN` cuya causa dice "solicitud nueva", "requerimiento nuevo", "alcance" o "mejora" | Se pregunta, citando la causa. | Siempre. |
+| Sospechoso del barrido sin evidencia en los comentarios de VTiger | No se agrega. Se informa como "mención sin evidencia". | Solo si el texto dice de forma explícita "reabre", "regresó" o "no quedó" **y** es posterior a la fecha base. |
 
 ## Paso 4 — Resolver dudas con el usuario (ask_question, varias por llamada)
 
@@ -139,9 +148,9 @@ Los comentarios generales (transición, eventos confirmados, baja muestra) se in
 node "C:\Users\jorge\.gemini\config\skills\rcalidad\scripts\generar.js" [YYYYMM] "<scratchpad>/datos.json"
 ```
 
-(`--sobrescribir` solo con autorización.) Crea en `$RAIZ\YYYYMM`:
+(`--sobrescribir` solo con autorización; `--solo-cambios` regenera únicamente el Excel de cambios.) Crea en `$RAIZ\YYYYMM`:
 
-- **`MMYYYY_TasaExitoCambios.xlsx`** — detalle `Caso | Tipo | Cliente | Fecha de liberación | Fin de seguimiento (=D+30) | Incidencia atribuible | Fecha de incidencia | Sin fallo (=IF(F="","Sí","No"))`, y debajo el resumen: periodo evaluado, cambios evaluables, sin fallo, tasa de éxito y clasificación (fórmulas).
+- **`MMYYYY_TasaExitoCambios.xlsx`** — detalle `Caso | Tipo | Cliente | Fecha de entrega | Fin de seguimiento (=D+10) | Incidencia atribuible | Fecha de incidencia | Sin fallo (=IF(F="","Sí","No"))`, y debajo el resumen: periodo evaluado, cambios evaluables, sin fallo, tasa de éxito y clasificación (fórmulas).
 - **`MMYYYY_ResolucionDefinitivaFallos.xlsx`** — detalle `Título | Criticidad | Fecha real de respuesta | Fin de seguimiento | Reapertura o recurrencia | Fecha | Sin reapertura`, resumen por criticidad P1–P4 (`COUNTIF`/`COUNTIFS`), total, clasificación y periodo evaluado.
 
 Ninguno lleva fecha de corte ni observaciones. Ambos usan el estilo de `/rfallos`: hoja `Worksheet`, horizontal, encabezados con relleno `#4F81BD` y texto blanco, fechas `dd/mm/yyyy`.

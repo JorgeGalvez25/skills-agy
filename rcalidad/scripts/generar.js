@@ -1,9 +1,9 @@
-// Uso: node generar.js [YYYYMM] datos.json [--sobrescribir]
+// Uso: node generar.js [YYYYMM] datos.json [--sobrescribir] [--solo-cambios]
 // datos.json: salida de eventos.js ({ cambios, reaperturas, origenes }), revisada, con un campo opcional:
 //   "fallos": [{ tt, titulo, criticidad, fecha }]  sustituye la relación de /rfallos (solo en transición)
 const fs = require('fs');
 const ExcelJS = require('exceljs');
-const { DIAS_SEGUIMIENTO, MATRIZ, periodo, leerRelacionFallos, fecha, sumarDias, dmy, hoy, numTT, clasificar } = require('./comun');
+const { DIAS_SEGUIMIENTO, DIAS_SEGUIMIENTO_CAMBIOS, MATRIZ, periodo, leerRelacionFallos, fecha, sumarDias, dmy, hoy, numTT, clasificar } = require('./comun');
 
 const AZUL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F81BD' } };
 const BLANCO = { color: { argb: 'FFFFFFFF' } };
@@ -30,12 +30,11 @@ function filaDato(ws, f, cE, cV, etiqueta, valor, numFmt) {
   encabezado(ws, f, cE, cV);
 }
 
-// Reaperturas del mismo TT u ORIGEN que lo apunten, dentro de [base, base + 30 días]
-// Cambios (desdeEntrega): la reapertura ocurre entre el RSP y la LDP, así que cuenta todo lo anterior
-// a la LDP más los 30 días posteriores. Fallos: los 30 días posteriores a la fecha real de respuesta.
-function incidencias(id, base, datos, desdeEntrega) {
-  const lim = sumarDias(base, DIAS_SEGUIMIENTO);
-  const dentro = f => { const d = fecha(f); return (desdeEntrega || d >= base) && d <= lim; };
+// Reaperturas del mismo TT u ORIGEN que lo apunten, dentro de [base, base + dias]
+// Cambios: 10 días naturales desde la fecha de entrega. Fallos: 30 días naturales desde la fecha real de respuesta.
+function incidencias(id, base, datos, dias = DIAS_SEGUIMIENTO) {
+  const lim = sumarDias(base, dias);
+  const dentro = f => { const d = fecha(f); return d >= base && d <= lim; };
   return [
     ...datos.reaperturas.filter(r => r.tt === id && dentro(r.fecha))
       .map(r => ({ fecha: fecha(r.fecha), texto: `Reabierto${r.motivo ? ': ' + r.motivo : ''}` })),
@@ -49,14 +48,14 @@ function resumenTexto(inc) { return inc.length ? inc.map(i => i.texto).join(' | 
 async function reporteCambios(p, cambios, salida) {
   const wb = new ExcelJS.Workbook();
   const ws = hoja(wb, [14, 10, 36, 24, 20, 60, 20, 10]);
-  ws.addRow(['Caso', 'Tipo', 'Cliente', 'Fecha de liberación', 'Fin de seguimiento', 'Incidencia atribuible', 'Fecha de incidencia', 'Sin fallo']);
+  ws.addRow(['Caso', 'Tipo', 'Cliente', 'Fecha de entrega', 'Fin de seguimiento', 'Incidencia atribuible', 'Fecha de incidencia', 'Sin fallo']);
   encabezado(ws, 1, 1, 8);
   const primera = 2, ultima = primera + Math.max(cambios.length, 1) - 1;
-  if (!cambios.length) ws.addRow(['Sin cambios ni mejoras liberados en el periodo']);
+  if (!cambios.length) ws.addRow(['Sin cambios ni mejoras entregados en el periodo']);
   cambios.forEach((c, i) => {
     const f = primera + i;
     const fila = ws.addRow([c.tt, c.tipo, c.cliente, c.f,
-      { formula: `D${f}+${DIAS_SEGUIMIENTO}`, result: sumarDias(c.f, DIAS_SEGUIMIENTO) },
+      { formula: `D${f}+${DIAS_SEGUIMIENTO_CAMBIOS}`, result: sumarDias(c.f, DIAS_SEGUIMIENTO_CAMBIOS) },
       resumenTexto(c.inc), c.inc.length ? c.inc[0].fecha : null,
       { formula: `IF(F${f}="","Sí","No")`, result: c.ok ? 'Sí' : 'No' }]);
     fila.getCell(4).numFmt = fila.getCell(5).numFmt = fila.getCell(7).numFmt = DF;
@@ -127,16 +126,19 @@ async function reporteFallos(p, fallos, salida) {
 async function main() {
   const args = process.argv.slice(2);
   const sobrescribir = args.includes('--sobrescribir');
-  const pos = args.filter(a => a !== '--sobrescribir');
+  const soloCambios = args.includes('--solo-cambios');
+  const pos = args.filter(a => a !== '--sobrescribir' && a !== '--solo-cambios');
   const [clave, archDatos] = /^\d{6}$/.test(pos[0] || '') ? [pos[0], pos[1]] : [undefined, pos[0]];
   const p = periodo(clave);
   if (!fs.existsSync(p.carpeta)) throw new Error(`No existe la carpeta ${p.carpeta}.`);
   if (!archDatos || !fs.existsSync(archDatos)) throw new Error('Falta el archivo JSON de datos.');
   if (!sobrescribir)
-    for (const s of [p.salidaCambios, p.salidaFallos]) if (fs.existsSync(s)) throw new Error(`Ya existe ${s}. Usa --sobrescribir solo si el usuario lo autorizó.`);
+    for (const s of (soloCambios ? [p.salidaCambios] : [p.salidaCambios, p.salidaFallos]))
+      if (fs.existsSync(s)) throw new Error(`Ya existe ${s}. Usa --sobrescribir solo si el usuario lo autorizó.`);
   const datos = JSON.parse(fs.readFileSync(archDatos, 'utf8'));
   datos.cambios = datos.cambios || []; datos.reaperturas = datos.reaperturas || []; datos.origenes = datos.origenes || [];
   const corte = hoy() < p.finSeguimiento ? hoy() : p.finSeguimiento;
+  const corteCambios = hoy() < p.finSeguimientoCambios ? hoy() : p.finSeguimientoCambios;
 
   // Validaciones
   const errores = [];
@@ -144,30 +146,33 @@ async function main() {
   datos.cambios.forEach(c => { revisaFecha(c.fecha, c.tt); if (!/^TT\d+$/.test(c.tt || '')) errores.push(`Cambio con TT inválido "${c.tt}"`); });
   datos.reaperturas.forEach(r => revisaFecha(r.fecha, `REABIERTO ${r.tt}`));
   datos.origenes.forEach(o => revisaFecha(o.fecha, `ORIGEN ${o.nuevo}`));
-  const listaFallos = datos.fallos
-    ? datos.fallos.map(c => ({ ...c, fecha: c.fecha && fecha(c.fecha) }))
-    : fs.existsSync(p.relacionFallos) ? leerRelacionFallos(p.relacionFallos) : null;
-  if (!listaFallos) errores.push(`No existe ${p.relacionFallos} y datos.json no trae "fallos".`);
-  else listaFallos.forEach(c => {
-    if (!c.tt) errores.push(`Fallo sin TT: "${c.titulo}"`);
-    if (!CRITICIDADES.includes(c.criticidad)) errores.push(`${c.tt}: criticidad inválida "${c.criticidad}"`);
-    if (!c.fecha) errores.push(`${c.tt}: sin fecha real de respuesta`);
-  });
+  let listaFallos = [];
+  if (!soloCambios) {
+    listaFallos = datos.fallos
+      ? datos.fallos.map(c => ({ ...c, fecha: c.fecha && fecha(c.fecha) }))
+      : fs.existsSync(p.relacionFallos) ? leerRelacionFallos(p.relacionFallos) : null;
+    if (!listaFallos) errores.push(`No existe ${p.relacionFallos} y datos.json no trae "fallos".`);
+    else listaFallos.forEach(c => {
+      if (!c.tt) errores.push(`Fallo sin TT: "${c.titulo}"`);
+      if (!CRITICIDADES.includes(c.criticidad)) errores.push(`${c.tt}: criticidad inválida "${c.criticidad}"`);
+      if (!c.fecha) errores.push(`${c.tt}: sin fecha real de respuesta`);
+    });
+  }
   if (errores.length) throw new Error('Datos inválidos:\n - ' + errores.join('\n - '));
 
-  // Indicador 2: cambios y mejoras liberados en el mes evaluado
+  // Indicador 2: cambios y mejoras entregados en el mes evaluado (ventana 10 días naturales)
   const enPeriodo = d => d >= p.inicio && d <= p.fin;
   const cambios = [], fueraDePeriodo = [];
   for (const c of datos.cambios) {
     const f = fecha(c.fecha);
     if (!enPeriodo(f)) { fueraDePeriodo.push(`${c.tt} (${c.fecha})`); continue; }
-    const inc = incidencias(c.tt, f, datos, true);
+    const inc = incidencias(c.tt, f, datos, DIAS_SEGUIMIENTO_CAMBIOS);
     cambios.push({ ...c, f, inc, ok: !inc.length });
   }
   cambios.sort((a, b) => a.f - b.f || numTT(a.tt) - numTT(b.tt));
 
-  // Indicador 3: fallos atendidos en el mes evaluado
-  const fallos = listaFallos.map(c => { const inc = incidencias(c.tt, c.fecha, datos); return { ...c, f: c.fecha, inc, ok: !inc.length }; })
+  // Indicador 3: fallos atendidos en el mes evaluado (ventana 30 días naturales)
+  const fallos = soloCambios ? [] : listaFallos.map(c => { const inc = incidencias(c.tt, c.fecha, datos, DIAS_SEGUIMIENTO); return { ...c, f: c.fecha, inc, ok: !inc.length }; })
     .sort((a, b) => numTT(a.tt) - numTT(b.tt));
 
   // Eventos que no apuntan a ningún caso evaluado
@@ -178,13 +183,14 @@ async function main() {
   ];
 
   const r2 = await reporteCambios(p, cambios, p.salidaCambios);
-  const r3 = await reporteFallos(p, fallos, p.salidaFallos);
+  const r3 = soloCambios ? null : await reporteFallos(p, fallos, p.salidaFallos);
   const det = l => l.filter(c => !c.ok).map(c => ({ tt: c.tt, fecha: dmy(c.f), incidencias: c.inc.map(i => `${dmy(i.fecha)} ${i.texto}`) }));
   console.log(JSON.stringify({
-    mes: p.clave, periodo: `${dmy(p.inicio)} – ${dmy(p.fin)}`, corte: dmy(corte),
-    seguimientoCompleto: corte >= p.finSeguimiento,
+    mes: p.clave, periodo: `${dmy(p.inicio)} – ${dmy(p.fin)}`,
+    corteCambios: dmy(corteCambios), seguimientoCambiosCompleto: corteCambios >= p.finSeguimientoCambios,
+    corte: dmy(corte), seguimientoCompleto: corte >= p.finSeguimiento,
     indicador2: { salida: p.salidaCambios, ...r2, conFallo: det(cambios) },
-    indicador3: { salida: p.salidaFallos, ...r3, reabiertos: det(fallos) },
+    ...(r3 ? { indicador3: { salida: p.salidaFallos, ...r3, reabiertos: det(fallos) } } : {}),
     cambiosFueraDePeriodo: fueraDePeriodo,
     eventosSinCasoEvaluado: sinCaso
   }, null, 2));

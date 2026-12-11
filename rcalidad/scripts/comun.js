@@ -6,6 +6,7 @@ const XLSX = require('xlsx');
 // RCALIDAD_RAIZ permite apuntar a otra carpeta (pruebas)
 const RAIZ = process.env.RCALIDAD_RAIZ || 'C:/Users/jorge/Dropbox/MTTO/Reportes Mensuales/Indicadores';
 const DIAS_SEGUIMIENTO = 30;
+const DIAS_SEGUIMIENTO_CAMBIOS = 10;
 // Umbrales [EXCELENTE, BUENO, REGULAR] de la Hoja1
 const MATRIZ = { cambios: [0.98, 0.95, 0.90], fallos: [0.97, 0.93, 0.85] };
 // Slack muestra los mensajes en hora MST (UTC-7)
@@ -16,7 +17,11 @@ const sumarDias = (d, n) => new Date(d.getTime() + n * 864e5);
 const pad = n => String(n).padStart(2, '0');
 const dmy = d => d ? `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}` : null;
 const iso = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-const hoy = () => { const n = new Date(); return utc(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+const hoy = () => {
+  if (process.env.RCALIDAD_HOY) return fecha(process.env.RCALIDAD_HOY);
+  const n = new Date();
+  return utc(n.getFullYear(), n.getMonth() + 1, n.getDate());
+};
 
 // Fecha "dd/mm/aaaa", "dd-mm-aaaa", serial de Excel o Date → Date UTC a medianoche
 function fecha(v) {
@@ -55,7 +60,8 @@ function periodo(clave) {
   const prefijo = pad(m) + a;
   return {
     clave: c, inicio, fin,
-    // Lo liberado o cerrado el último día del mes termina su seguimiento aquí
+    // Cambios se siguen 10 días desde su entrega; fallos, 30 días desde su fecha real de respuesta
+    finSeguimientoCambios: sumarDias(fin, DIAS_SEGUIMIENTO_CAMBIOS),
     finSeguimiento: sumarDias(fin, DIAS_SEGUIMIENTO),
     carpeta,
     salidaCambios: path.join(carpeta, `${prefijo}_TasaExitoCambios.xlsx`),
@@ -85,6 +91,6 @@ const clasificar = (pct, umbrales) => pct === null ? 'N/A'
   : pct >= umbrales[0] ? 'EXCELENTE' : pct >= umbrales[1] ? 'BUENO' : pct >= umbrales[2] ? 'REGULAR' : 'NO ACEPTABLE';
 
 module.exports = {
-  RAIZ, DIAS_SEGUIMIENTO, MATRIZ, utc, sumarDias, dmy, iso, hoy, mesAnterior, fecha, fechaSlack, tt, numTT,
+  RAIZ, DIAS_SEGUIMIENTO, DIAS_SEGUIMIENTO_CAMBIOS, MATRIZ, utc, sumarDias, dmy, iso, hoy, mesAnterior, fecha, fechaSlack, tt, numTT,
   periodo, leerRelacionFallos, clasificar
 };
