@@ -11,17 +11,17 @@ const RX_SECCION = /^(standby|stand by|seguimiento)\s*:?\s*$/i;
 const RX_EVENTO = /^(LDP|LIBERADO|REABIERTO|ORIGEN)\b/i; // LIBERADO: eventos anteriores al 09/10/2026
 
 // Códigos del formato estándar "TT##### - C/F/AP - Código: motivo" y su texto (RSP, CEC y LDP se quedan igual).
-// ESPLDP, BUGPRU, PRU, ESPBUG y FINPRU se traducen con "espera de LDP" o "tester" para que cuenten como pruebas iniciadas;
+// ACO, ESPLDP, BUGPRU, PRU, ESPBUG y FINPRU se traducen con "espera de LDP" o "tester" para que cuenten como pruebas iniciadas;
 // los de quien prueba el caso de un compañero (PRU, ESPBUG, FINPRU) llevan "como tester".
 const CODIGOS = { P: 'Pausa', R: 'Revisando', AN: 'Analizando', D: 'Desarrollo', PIL: 'Piloto', ENT: 'Entregado', EST: 'Preguntar estatus', CAN: 'Cancelado',
-  ESPLDP: 'En espera de LDP', BUGPRU: 'Bug del tester en pruebas', PRU: 'Pruebas como tester', ESPBUG: 'Espera de corrección como tester',
+  ACO: 'Integración a la versión por ACO', ESPLDP: 'En espera de LDP', BUGPRU: 'Bug del tester en pruebas', PRU: 'Pruebas como tester', ESPBUG: 'Espera de corrección como tester',
   FINPRU: 'Fin de pruebas como tester', REVPR: 'Corrección por revisión de PR' };
 const CODIGOS_TESTER = ['PRU', 'ESPBUG', 'FINPRU'];
 const esCodigo = c => !!CODIGOS[c.toUpperCase()] || ['RSP', 'CEC', 'LDP'].includes(c.toUpperCase());
 
 // Etapa del caso: pausa, trabajo, piloto, entregado, rsp, revpr, pruebas, tester, ldp, cierre
 const ETAPA_CODIGO = { P: 'pausa', R: 'trabajo', AN: 'trabajo', D: 'trabajo', PIL: 'piloto', ENT: 'entregado', EST: 'entregado', CAN: 'cierre',
-  RSP: 'rsp', REVPR: 'revpr', ESPLDP: 'pruebas', BUGPRU: 'pruebas', PRU: 'tester', ESPBUG: 'tester', FINPRU: 'tester', LDP: 'ldp', CEC: 'cierre' };
+  RSP: 'rsp', REVPR: 'revpr', ACO: 'pruebas', ESPLDP: 'pruebas', BUGPRU: 'pruebas', PRU: 'tester', ESPBUG: 'tester', FINPRU: 'tester', LDP: 'ldp', CEC: 'cierre' };
 // Etapa a partir del texto del estatus (formato anterior "TT#####: Entregado, en espera de respuesta")
 function etapaTexto(est, seccion) {
   const s = sinAcentos(est).toLowerCase();

@@ -54,7 +54,8 @@ Un caso con `enUltimo: false` y sin etapa de cierre (`rsp`, `ldp`, `cierre`) ni 
    node "C:\Users\jorge\.gemini\config\skills\mtto-comun\correos.js" estado <dd/mm/aaaa de hace 12 días>
    ```
    Por TT usa `casos[TT].ultimo` (último correo propio: tipo, fecha, asunto), `sinRespuesta` (entrega o estatus sin respuesta posterior; se apaga con una respuesta externa o con un RSP, CEC o LDP posterior), `soporte` (ID anterior de soporte)
-   y `atiendeCon` (TT con el que sigue el trabajo tras un CEC). A nivel global, `cambiosId` (`antes` → `nuevo`) y `anomalias` (ruta de entrega de otro TT).
+   y `atiendeCon` (TT con el que sigue el trabajo tras un CEC). A nivel global, `cambiosId` (`antes` → `nuevo`), `anomalias` (ruta de entrega de otro TT) y `pedidos` (soporte o el cliente pidió cancelar o cerrar el caso, ya con el ID definitivo aunque haya escrito en el hilo del ID de soporte o a Jorge).
+   Revisa `pedidos` por cada TT del tablero **antes** de clasificar: un caso que soporte pidió cancelar no lleva fecha nueva.
 
 ## 3. Cruzar y clasificar
 
@@ -80,6 +81,9 @@ El canal sigue siendo la fuente del estatus; el correo lo confirma o lo contradi
 - **Entregado por correo y `sinRespuesta`**: refuerza "Mover fecha" (en espera de respuesta) mientras no lleve 5 días hábiles; cita la fecha del correo de entrega.
   Si hubo respuesta del cliente o soporte después de la entrega, menciónalo.
 - **Correo `cec`, `rsp` o `ldp` del caso**: "Revisar estatus" (cerrar, pasar a Entregado, confirmar RSP/LDP), aunque el standup no lo diga todavía; señala la discrepancia con el standup.
+- **`pedidos` del TT sin `atendido`** (regla "Soporte pide cancelar o cerrar el caso" de `vocabulario.md`): "Revisar estatus", nunca "Mover fecha", aunque el standup lo siga trabajando.
+  Si pidió cancelar: el desarrollador manda el correo «TT##### CEC» y, después, en VTiger `cancelado`. Si pidió cerrar: RSP o CEC según haya habido corrección de código, y en VTiger el estatus que corresponda.
+  Cita fecha, remitente y texto. Si `alDesarrollador` es `false`, di que el correo fue para Jorge y que hay que reenviárselo al desarrollador o pedirle el CEC. Con `atendido`, solo falta el estatus en VTiger.
 - **CEC con `atiendeCon`**: la tarjeta se cierra y el trabajo sigue en el otro TT; di cuál.
 - **ID de soporte:** el standup o el correo pueden traer el caso con su `soporte` de VTiger en lugar del definitivo; búscalo con los dos.
 - **TT de la tarjeta que en `cambiosId` es el ID de soporte (`antes`)**: indica el ID definitivo (`nuevo`), busca el estatus con ese ID y sugiere actualizar la tarjeta.

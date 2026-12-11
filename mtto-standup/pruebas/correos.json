@@ -381,6 +381,22 @@
     }
    ],
    "extracto": ""
+  },
+  {
+   "id": "t2026-11-05 08:30TT108009pedido",
+   "fecha": "2026-11-05 08:30",
+   "carpeta": "entrada",
+   "de": "carlosaraujo@igas.com.mx",
+   "deNombre": "carlosaraujo@igas.com.mx",
+   "para": [
+    "jorgegalvez@igas.com.mx"
+   ],
+   "asunto": "RE: 20261103_TT108009_iGasBancos_Error de cheques",
+   "respuesta": true,
+   "tipo": "alta-soporte",
+   "tt": "TT108009",
+   "relaciones": [],
+   "extracto": "Buenos días Jorge, Favor de cancelar este caso, gracias. Saludos, quedo a sus órdenes. Carlos Araujo"
   }
  ]
 }

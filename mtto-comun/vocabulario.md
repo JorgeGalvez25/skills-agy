@@ -15,7 +15,7 @@ Tipo: `C` cambio o mejora, `F` fallo, `AP` apoyo a soporte.
 | `entregado` | `ENT`, `EST` | Entregado, en espera de respuesta de soporte o del cliente; `EST` = se preguntó el estatus |
 | `rsp` | `RSP` | Revisión SCRUM Pendiente: el cliente dio por bueno; falta integrarlo a MAIN y las pruebas de la versión |
 | `revpr` | `REVPR` | Después de RSP, corrige el código por las observaciones al PR. No es cierre ni reapertura |
-| `pruebas` | `ESPLDP`, `BUGPRU` | Caso propio en pruebas con el tester; sigue abierto hasta la LDP |
+| `pruebas` | `ACO`, `ESPLDP`, `BUGPRU` | Caso propio en integración a la versión (`ACO`: recibió el correo ACO, falta mandar la SDP) o en pruebas con el tester; sigue abierto hasta la LDP |
 | `tester` | `PRU`, `ESPBUG`, `FINPRU` | Caso de un compañero que este colaborador prueba |
 | `ldp` | `LDP` | El tester liberó de pruebas (cierre) |
 | `cierre` | `CEC`, Cancelado | Cierre sin pasar a RSP, incluidos los cancelados. "Probablemente se cancele" no cuenta |
@@ -39,3 +39,14 @@ Aplica a los casos en `entregado` (`ENT`, `EST`) y a los que esperan algo de sop
 - **Soporte pidió tiempo para revisar** (lo dice su respuesta, un comentario o el standup) **o el fallo es intermitente** (se espera a que se repita):
   no aplica lo anterior. El desarrollador indica el plazo antes de volver a preguntar, en la línea del standup
   (`TT##### - F - ENT: soporte lo revisa, preguntar el 14/12`) o al aclarar el caso por DM. Si no lo indicó, se le pide que lo indique.
+
+## Soporte pide cancelar o cerrar el caso
+
+Lo detecta `pedidos` de `correos.js estado` (y la regla `pedido-soporte` de `/mtto-standup`): una respuesta de soporte o del cliente que pide cancelar o cerrar el caso,
+aunque llegue en el hilo del ID de soporte o vaya dirigida a Jorge y no al desarrollador.
+
+- **Cancelar:** el desarrollador responsable manda el correo `TT##### CEC` con el motivo (se cancela a petición de soporte), lo anota con `CEC` en el standup
+  y mueve el caso a Cancelado en VTiger. No se le mueve la fecha ni se sigue trabajando.
+- **Cerrar** (soporte da por buena la entrega): `RSP` si hubo corrección de código, `CEC` si no; con su correo y su estatus en VTiger, como en "Sin respuesta de soporte".
+- Si el pedido fue para Jorge (`alDesarrollador: false`), Jorge le reenvía el correo al desarrollador o le pide el CEC.
+- El pedido queda atendido (`atendido`) cuando hay un correo CEC o RSP propio del caso posterior; mientras no, sigue señalándose.

@@ -25,5 +25,6 @@ Devuelve por caso (TT) sus correos del periodo, responsable, último correo prop
 - `cambiosId`: asignaciones con `CASO SOPORTE: TT…` (el caso pasó del ID de soporte al definitivo).
 - `atiendeCon`: CEC cuyo trabajo sigue en otro TT (no es cambio de ID); toma el primer TT del texto distinto al del asunto ("atenderá", "atendido mediante", "cerrará"…).
 - `anomalias`: entregas cuya ruta apunta a un TT distinto al del asunto (posible ID equivocado).
+- `pedidos`: respuestas de soporte o del cliente (fuera del equipo y de Jorge) que piden `cancelar` o `cerrar` el caso, leídas del texto propio del correo (`extracto`), no del asunto. Traen `tt` con el ID definitivo (aunque el correo venga en el hilo del ID de soporte, que va en `soporte`), `fecha`, `de`, `asunto`, `texto`, `desarrollador` (a quien se asignó), `alDesarrollador` (si venía en los destinatarios) y `atendido` (correo CEC o RSP propio posterior, o `null`). Qué hacer con ellos: "Soporte pide cancelar o cerrar el caso" en `vocabulario.md`.
 
 La variable `MTTO_CORREOS` apunta a otra caché (pruebas). Los correos completos están en el JSON (`extracto` trae el inicio del cuerpo propio).

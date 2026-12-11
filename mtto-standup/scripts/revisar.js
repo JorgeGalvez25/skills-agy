@@ -13,6 +13,7 @@ const COMUN = path.join(__dirname, '..', '..', 'mtto-comun');
 const { utc, dmy, iso, leerFecha, fechaMensaje, esLaborable } = require(path.join(COMUN, 'fechas'));
 const { sinAcentos, limpiar, RX_EVENTO, CODIGOS_TESTER, parsear } = require(path.join(COMUN, 'standup'));
 const canal = require(path.join(COMUN, 'canal'));
+const { pedidos } = require(path.join(COMUN, 'correos'));
 const ARCH_ACLARACIONES = process.env.MTTO_ACLARACIONES || path.join(process.env.USERPROFILE || require('os').homedir(), '.claude', 'skills', 'mtto-standup', 'aclaraciones.json');   // compartido con Claude; la variable es para las pruebas
 const ARCH_CORREOS = process.env.MTTO_CORREOS || 'C:/Users/jorge/Dropbox/MTTO/ReportesMTTO/datos/correos_mtto.json';   // caché de correos de los casos (mtto-comun/correos.ps1)
 
@@ -188,6 +189,8 @@ try {
   // Correos de la ventana, hasta el fin de la fecha revisada (la regla `correo` corta en la hora del standup de cada colaborador)
   const correos = todosCorreos.filter(c => c.fecha.slice(0, 10) >= iso(new Date(dia.getTime() - VENTANA_DIAS * 864e5)) && c.fecha.slice(0, 10) <= iso(dia));
   const diaCorreo = c => fechaMensaje(c).dia;
+  // Pedidos de soporte de cancelar o cerrar el caso (con el ID definitivo aunque vengan en el hilo del ID de soporte)
+  const pedidosSoporte = pedidos(correos, todosCorreos.filter(c => c.fecha.slice(0, 10) <= iso(dia)));
   const conRegistro = new Set(diasReg);
   for (let t = diasReg[0]; t < diasReg[diasReg.length - 1]; t += 864e5) if (esHabil(new Date(t)) && !conRegistro.has(t)) sinRegistro.add(t);
 
@@ -334,7 +337,7 @@ try {
         if (id && vistos.has(id)) h.push({ regla: 'id', tt: it.tt, detalle: `${id} aparece dos veces en el bloque "${b.etiqueta}".` });
         if (id) vistos.add(id);
         if (codigosObligatorios && b === bHoy && it.tt) {
-          if (!it.codigo) h.push({ regla: 'formato', tt: it.tt, detalle: `"${it.linea}": falta el código de estatus; el formato es TT##### - C/F/AP - Código: motivo (R, AN, D, PIL, ENT, EST, RSP, REVPR, ESPLDP, BUGPRU, PRU, ESPBUG, FINPRU, LDP, CEC, P).` });
+          if (!it.codigo) h.push({ regla: 'formato', tt: it.tt, detalle: `"${it.linea}": falta el código de estatus; el formato es TT##### - C/F/AP - Código: motivo (R, AN, D, PIL, ENT, EST, RSP, REVPR, ACO, ESPLDP, BUGPRU, PRU, ESPBUG, FINPRU, LDP, CEC, P).` });
           else if (it.codigo === 'CAN') h.push({ regla: 'formato', tt: it.tt, detalle: `"${it.linea}": CAN ya no se usa; un caso que se cierra sin pasar a RSP (también si se cancela) va con CEC y el motivo.` });
           else if (!it.tipo || it.tipo === 'M') h.push({ regla: 'formato', tt: it.tt, detalle: `"${it.linea}": ${it.tipo ? 'las mejoras van con C' : 'falta el tipo'} (C = cambio o mejora, F = fallo, AP = apoyo a soporte).` });
           if (it.codigo && it.seccion && (it.codigo === 'P') !== /stand/.test(it.seccion))
@@ -415,6 +418,19 @@ try {
         vistos.add(clave);
         if (c.tipo !== 'entrega') conCorreo.add(tt);
         h.push({ regla: 'correo', tt, detalle, evidencia: ev(c) });
+      }
+      // Soporte pidió cancelar o cerrar el caso y no hay correo CEC ni RSP posterior
+      for (const p of pedidosSoporte.filter(p => !p.atendido && p.fecha <= hastaHoy)) {
+        const tt = destino(p.tt);
+        if (p.desarrollador ? p.desarrollador !== correo : !historial(tt).length || esTester(tt)) continue;
+        if (etapas(tt).includes('cierre') || (p.pide === 'cerrar' && etapas(tt).some(e => ETAPAS_TRAS_RSP.includes(e)))) continue;
+        const quien = `soporte (${p.de})`, f = dmy(diaCorreo(p));
+        const aJorge = p.alDesarrollador ? '' : ' (el correo fue para Jorge; tú no venías en él)';
+        const detalle = p.pide === 'cancelar'
+          ? `${tt}: ${quien} pidió cancelar el caso el ${f}${aJorge}; manda el correo «${tt} CEC» con el motivo (se cancela a petición de soporte) y anótalo con CEC en el standup.`
+          : `${tt}: ${quien} pidió cerrar el caso el ${f}${aJorge}; si hubo corrección de código va el correo «${tt} RSP» y RSP en el standup; si no, «${tt} CEC» y CEC.`;
+        h.push({ regla: 'pedido-soporte', tt, detalle, evidencia: { fecha: f, asunto: p.asunto }, pide: p.pide, paraJorge: !p.alDesarrollador });
+        conCorreo.add(tt);
       }
       // El correo explica por qué el caso salió del standup
       for (let i = h.length - 1; i >= 0; i--) if (h[i].regla === 'desaparece' && conCorreo.has(h[i].tt)) h.splice(i, 1);

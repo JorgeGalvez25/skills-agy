@@ -11,6 +11,17 @@
           "regla": "cambio-id",
           "tt": "TT108060",
           "detalle": "TT108060 estaba en su standup del 04/11/2026 (\"Revisando: error de conciliacion\") y ya no aparece; el 05/11/2026 aparece TT108061 (\"Revisando: error de conciliacion\"), que parece el mismo caso. Si cambió de ID, se indica en la línea nueva con \"(antes TT108060)\"."
+        },
+        {
+          "regla": "pedido-soporte",
+          "tt": "TT108009",
+          "detalle": "TT108009: soporte (carlosaraujo@igas.com.mx) pidió cancelar el caso el 05/11/2026 (el correo fue para Jorge; tú no venías en él); manda el correo «TT108009 CEC» con el motivo (se cancela a petición de soporte) y anótalo con CEC en el standup.",
+          "evidencia": {
+            "fecha": "05/11/2026",
+            "asunto": "RE: 20261103_TT108009_iGasBancos_Error de cheques"
+          },
+          "pide": "cancelar",
+          "paraJorge": true
         }
       ],
       "estancados": [],
