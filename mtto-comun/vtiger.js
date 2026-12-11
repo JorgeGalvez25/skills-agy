@@ -7,6 +7,7 @@
 //   node vtiger.js vista TT#####                    -> encabezado del caso como lo muestra VTiger (para la imagen del ACA)
 //   node vtiger.js promesas [colaborador]           -> fallos en PROCESO (Revisión) y ENTREGADO con su fecha promesa
 //   node vtiger.js fallos YYYYMM                    -> relación de fallos atendidos del mes (mismas columnas que el reporte de VTiger)
+//   node vtiger.js horas TT##### [TT#####...]       -> tareas y horas trabajadas por caso (ProjectTask, reporte 84 de VTiger)
 //   node vtiger.js query "<VTQL sin LIMIT>"         -> consulta libre, paginada
 //   node vtiger.js mover TT##### <acción> [fecha=AAAA-MM-DD] [usuario=Nombre] [motivo=..] [observaciones=..] [notificar=si|no] [--confirmar]
 //                                                    -> sin --confirmar solo muestra lo que haría
@@ -209,6 +210,47 @@ async function fallosAtendidos(clave) {
     'Tipo': t.cf_867, 'Estado': t.ticketstatus, 'Estatus fallo': t.cf_1084, 'Asignado a': (us[t.assigned_user_id] || {}).nombre || t.assigned_user_id,
     'Fecha de creación': dma(t.createdtime), 'Asignación de caso': dma(t.cf_1066), 'Fecha real de respuesta': dma(t.cf_1082) }));
 }
+// Tareas y horas trabajadas por caso (ProjectTask, equivalente al reporte 84 de VTiger)
+async function horasCaso(lista) {
+  const tts = [...new Set(lista.map(x => String(x || '').trim().toUpperCase()).filter(x => /^TT\d+$/.test(x)))];
+  if (!tts.length) throw new Error('Indica al menos un TT válido (ej. TT106574).');
+  const us = await leerUsuarios();
+  const corto = nombre => {
+    const f = E.ficha(nombre);
+    if (f) return E.sinAcentos(f.corto);
+    if (llave(nombre) === llave(E.JEFE.nombre) || llave(nombre).startsWith(llave(E.JEFE.corto) + ' ')) return E.sinAcentos(E.JEFE.corto);
+    return E.sinAcentos(String(nombre || '').trim().split(/\s+/)[0] || '');
+  };
+  const porTt = {};
+  for (let i = 0; i < tts.length; i += 50) {
+    const en = tts.slice(i, i + 50).map(q).join(',');
+    for (const t of await query(`SELECT id,ticket_no,ticket_title,assigned_user_id,cf_1113 FROM HelpDesk WHERE ticket_no IN(${en})`))
+      porTt[t.ticket_no] = t;
+  }
+  const casos = [], faltan = [];
+  for (const tt of tts) {
+    const t = porTt[tt];
+    if (!t) { faltan.push(tt); continue; }
+    const raw = await query(`SELECT projecttaskname,description,projecttaskhours,startdate,assigned_user_id,projecttask_no,createdtime FROM ProjectTask WHERE ticketid=${q(t.id)}`);
+    const tareas = raw.map(r => {
+      const u = us[r.assigned_user_id];
+      const asignado = u ? u.nombre : r.assigned_user_id;
+      return {
+        tarea: (r.projecttaskname || '').trim(),
+        descripcion: (r.description || '').trim(),
+        horas: Number(r.projecttaskhours) || 0,
+        fecha: ((r.startdate || r.createdtime || '')).slice(0, 10),
+        asignado,
+        corto: corto(asignado),
+        no: r.projecttask_no || '',
+      };
+    }).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.no.localeCompare(b.no));
+    const uCaso = us[t.assigned_user_id];
+    const asignadoCaso = uCaso ? uCaso.nombre : (t.cf_1113 || '');
+    casos.push({ tt: t.ticket_no, titulo: t.ticket_title, asignado: asignadoCaso, asignadoCorto: corto(asignadoCaso), tareas });
+  }
+  return { casos, faltan };
+}
 // Casos abiertos de Proyectos asignados al equipo, agrupados por colaborador y estatus
 async function tablero(nombre) {
   const us = Object.values(await leerUsuarios()).filter(u => u.equipo && (!nombre || u.equipo === E.colaborador(nombre)));
@@ -337,7 +379,7 @@ async function registrar(soporte, datos, confirmar = false, duplicar = false) {
   return res;
 }
 
-module.exports = { CAMPOS, ACCIONES, LOG, query, retrieve, caso, detalle, buscar, casos, promesas, fallosAtendidos, tablero, vista, comentarios, leerUsuarios, idUsuario, mover, editar, registrar };
+module.exports = { CAMPOS, ACCIONES, LOG, query, retrieve, caso, detalle, buscar, casos, promesas, fallosAtendidos, horasCaso, tablero, vista, comentarios, leerUsuarios, idUsuario, mover, editar, registrar };
 
 // Encabezado del caso como lo muestra VTiger (Id Caso…Estado | Cuenta…Dias); [etiqueta, valor, liga]
 const TRADUCE = { Open: 'Abierto', 'In Progress': 'En progreso', 'Wait For Response': 'Esperando respuesta', Closed: 'Cerrado',
@@ -371,6 +413,7 @@ if (require.main === module) {
     if (cmd === 'vista' && a[0]) return ver(await vista(a[0]));
     if (cmd === 'promesas') return ver(await promesas(a.join(' ') || null));
     if (cmd === 'fallos' && a[0]) return ver(await fallosAtendidos(a[0]));
+    if (cmd === 'horas' && a[0]) return ver(await horasCaso(a.join(' ').split(/[\s,]+/)));
     if (cmd === 'tablero') return ver(await tablero(a.join(' ') || null));
     if (cmd === 'query' && a[0]) return ver(await query(a.join(' ')));
     if (cmd === 'mover' && a[1]) {
@@ -388,6 +431,6 @@ if (require.main === module) {
       const datos = Object.fromEntries(a.slice(1).filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
       return ver(await registrar(a[0], datos, a.includes('--confirmar'), a.includes('--duplicar')));
     }
-    throw new Error('Uso: node vtiger.js caso|buscar|casos|vista|promesas|fallos|tablero|query|mover|editar|registrar ... (ver encabezado de vtiger.js)');
+    throw new Error('Uso: node vtiger.js caso|buscar|casos|vista|promesas|fallos|horas|tablero|query|mover|editar|registrar ... (ver encabezado de vtiger.js)');
   })().catch(e => { console.error('ERROR:', e.message); if (e.res) console.log(JSON.stringify(e.res, null, 1)); process.exit(1); });
 }
