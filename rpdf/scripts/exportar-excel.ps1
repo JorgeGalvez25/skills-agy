@@ -1,4 +1,4 @@
-﻿param([string]$Dir, [string]$Out)
+﻿param([string]$Dir, [string]$Out, [string]$Archivo)
 # Exporta cada .xlsx de $Dir a $Out\<nombre>.pdf (solo hojas visibles, una página por hoja).
 # Los ajustes se hacen en memoria: el libro se abre de solo lectura y se cierra sin guardar.
 Add-Type -AssemblyName System.Drawing
@@ -18,7 +18,7 @@ function AnchoTexto($c) {
 
 $x = New-Object -ComObject Excel.Application; $x.Visible=$false; $x.DisplayAlerts=$false
 try {
-foreach ($f in Get-ChildItem (Join-Path $Dir "*.xlsx") | Where-Object { $_.Name -notlike '~$*' }) {
+foreach ($f in Get-ChildItem (Join-Path $Dir "*.xlsx") | Where-Object { $_.Name -notlike '~$*' -and (-not $Archivo -or $_.Name -like $Archivo) }) {
   $wb = $x.Workbooks.Open($f.FullName, 0, $true)
   foreach ($ws in $wb.Worksheets) {
     if ($ws.Visible -ne -1) { "OMITIDA (oculta) {0} [{1}]" -f $f.Name, $ws.Name; continue }

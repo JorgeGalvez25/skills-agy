@@ -1,7 +1,7 @@
 ---
 name: rindicadores
 description: Genera en un solo paso todos los reportes mensuales de indicadores del Departamento de Mantenimiento (los 6 reportes y sus PDF) para el mes anterior por omisión o para cualquier mes YYYYMM indicado, y soporta el modo "cierre" al vencer el seguimiento de 30 días. Crea la carpeta YYYYMM si no existe, extrae de Outlook los 3 reportes de Calidad y Procesos (indicadores 4, 5 y 6), orquesta /rfallos (indicador 1), /rcalidad (indicadores 2 y 3) y /rpdf (cuando estén los 6 reportes), calcula el resumen ponderado con resumen.js y guarda el estado en .rindicadores.json. Usar cuando digan "/rindicadores", "/rindicadores YYYYMM", "/rindicadores YYYYMM cierre", "genera los indicadores del mes", "reportes mensuales de indicadores", "todos los indicadores del mes" o "cierre mensual de indicadores".
-argument-hint: [YYYYMM] [cierre]
+argument-hint: "[YYYYMM] [cierre]"
 ---
 
 # Reportes mensuales de indicadores (/rindicadores [YYYYMM] [cierre])
@@ -190,5 +190,6 @@ El script crea `$RAIZ\YYYYMM` si no existe, busca los 3 correos del mes en la cu
      - Debajo de la tabla, lista los `avisos` del script.
    - **Detalles breves:** incumplidos/criticidades discutibles/feriados/cancelados (Ind. 1); eventos confirmados/descartados y `fallosLdp` fuera de relación (Ind. 2 y 3); fechas de correos y faltantes (Ind. 4–6); resumen de `rpdf` (papel/orientación/escala o motivo de omisión).
 4. **Mecanismo de aprendizaje:** si en esta corrida Jorge resolvió una duda que no estaba en los criterios de decisión, agrégala como regla nueva en la tabla de la skill que corresponde (`rcalidad/SKILL.md` o `rfallos/SKILL.md`), con la fecha y el TT de precedente, e indica en el resumen qué regla se agregó.
+5. **Revisión de `MMYYYY_RelacionFallosAtendidos.xlsx`:** al terminar la corrida (salvo en modo `cierre`), recuerda siempre a Jorge revisar `MMYYYY_RelacionFallosAtendidos.xlsx` y pedirle que confirme cuando termine si lo modificó. Si confirma que hizo cambios, vuelve a generar **únicamente** el PDF de ese archivo pasando `-Archivo MMYYYY_RelacionFallosAtendidos.xlsx` a `rpdf.ps1` (si están los 6 reportes completos, con su revisión visual de PNG) y recalcula el resumen con `resumen.js` por si cambió algún resultado o el total ponderado.
 
 No hagas commits (la carpeta de indicadores no es repositorio).

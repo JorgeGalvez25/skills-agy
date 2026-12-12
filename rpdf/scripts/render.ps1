@@ -1,4 +1,4 @@
-﻿param([string]$PdfDir, [string]$OutDir)
+﻿param([string]$PdfDir, [string]$OutDir, [string]$Archivo)
 # Renderiza cada página de los PDF de $PdfDir a PNG (API Windows.Data.Pdf) para revisión visual.
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType=WindowsRuntime]
@@ -8,7 +8,7 @@ $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { 
 $asAction = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1
 function Await($op, [Type]$t) { $task = $asTask.MakeGenericMethod($t).Invoke($null, @($op)); $task.Wait(); $task.Result }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
-foreach ($f in Get-ChildItem (Join-Path $PdfDir "*.pdf")) {
+foreach ($f in Get-ChildItem (Join-Path $PdfDir "*.pdf") | Where-Object { -not $Archivo -or $_.Name -like $Archivo }) {
   $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($f.FullName)) ([Windows.Storage.StorageFile])
   $pdf = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])
   for ($i = 0; $i -lt $pdf.PageCount; $i++) {
