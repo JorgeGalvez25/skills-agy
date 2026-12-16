@@ -50,17 +50,22 @@ El controlador se elige solo: `Cambio` para cambios; `FalloTesting` si el fallo 
 - `usuario` acepta el nombre del colaborador ("Martín", "Saulo López").
 - `fijar` mantiene visible un cambio Sin asignar en "Pendientes de asignar" del tablero aunque tenga más de 30 días; `quitar` lo regresa a Normal.
 - Cambio en Entregado deja `ticketstatus` = Wait For Response; Terminado cierra el caso con Resolución = Resuelto, y Cancelado con Resolución = Cancelado.
-- Un cambio que está en el tablero de pruebas (cf_1084 en un estatus de testing) acepta también las acciones de FalloTesting (`codificacion`, `pruebas`, ...), que mueven cf_1084; las de Cambio mueven cf_1086. Para `pruebas`, que existe en ambos, `tablero=pruebas` usa la de FalloTesting.
+- Un cambio que está en el tablero de pruebas (cf_1084 en un estatus de testing) acepta también las acciones de FalloTesting (`codificacion`, `pruebas`, ...), que mueven cf_1084; las de Cambio mueven cf_1086. Para `pruebas` y `liberado`, que existen en ambos, `tablero=pruebas` usa la de FalloTesting: úsalo siempre que el cambio esté en el tablero de pruebas, o cf_1084 se queda en Pruebas. `liberado` de FalloTesting en un cambio deja cf_1086 en Terminado y cierra el caso.
 - En el tablero de pruebas, `pruebas` solo se acepta desde Integración: primero `integracion` y luego `pruebas`, las dos con `observaciones` (obligatorio).
 - `codificacion-pendiente` pasa un caso de Revisión scrum pendiente a Codificación pendiente del tablero de pruebas cuando la reunión scrum lo aprueba para la versión; en los cambios mueve cf_1086 y cf_1084.
 - `codificando` acepta cualquier estatus de análisis (Sin asignar, Analizando, Análisis entregado, Revisión scrum pendiente, Cotización en revisión, Enviado a solicitante, Pago pendiente, Codificación pendiente); `entregado` acepta también Liberado.
 - Tablero de cambios de MelissaVirtualApp (`GET /api/Cambio`): un Terminado cerrado desde el 2026-11-27 sigue en la columna Terminado hasta que `rsp` llena cf_937.
+- `liberado` del tablero de pruebas solo se acepta desde Pruebas (`Estado actual es diferente a "Pruebas"`).
+
+**Movimientos que saltan etapas:** el preview no valida la transición; solo la API al ejecutar. Si el destino no se acepta desde el estatus actual, no lo intentes directo ni preguntes si saltarlo: arma la cadena con los pasos del flujo en orden y ejecútalos uno tras otro. En el tablero de pruebas el orden es Codificación pendiente → Codificando (`codificacion`) → Integración (`integracion`) → Pruebas (`pruebas tablero=pruebas`) → Liberado (`liberado`). Por ejemplo, para liberar un caso que está en Codificando: `integracion` → `pruebas` → `liberado`.
+- Los pasos intermedios van con `notificar=no` (el correo real ya salió o no aplica) y con la fecha de la evidencia (SDP para Pruebas, LDP para Liberado), nunca posteriores a la del paso siguiente; las `observaciones` dicen de dónde sale (p. ej. `SDP_enviada_10/12`).
+- Presenta la cadena completa en el preview y pide una sola confirmación para toda ella. Si un paso falla, detente ahí y reporta en qué estatus quedó el caso.
 
 **Flujo obligatorio:**
 
 1. Corre `mover` **sin** `--confirmar`. Solo arma la llamada y muestra el estado actual (`antes`), la ruta y los parámetros.
-2. Muéstrale a Jorge el caso, el estatus de origen y destino, las fechas y si la acción envía correo. Espera su confirmación explícita, una por caso o una para un lote que él revisó completo.
-3. Con su "sí", repite el comando con `--confirmar`. El resultado trae `http`, `respuesta` y `despues` (el caso vuelto a leer). Si `despues.estatus` no es el esperado, dilo.
+2. Muéstrale a Jorge el caso, el estatus de origen y destino (con los pasos intermedios, si los hay), las fechas y si la acción envía correo. Espera su confirmación explícita, una por caso o una para un lote que él revisó completo.
+3. Con su "sí", repite el comando con `--confirmar`. El resultado trae `http`, `respuesta` y `despues` (el caso vuelto a leer). Si `despues.estatus` no es el esperado, dilo. En un cambio `despues.estatus` es cf_1086: si el movimiento era del tablero de pruebas, verifica cf_1084 con `query`.
 4. Cada escritura queda en `C:\Users\jorge\Dropbox\MTTO\ReportesMTTO\datos\vtiger_escrituras.log` (una línea JSON). Da esa ruta al terminar.
 
 Errores comunes: `Estado actual "X" no permite el cambio` (el caso no está en un estatus de origen válido, revisa con `caso`); `Fecha ... inválida`; `401/403` (el rol de la cuenta no tiene permiso para esa acción); `Permission to read given object is denied` (la API escribe con la sesión VTiger de cada usuario: su rol no puede editar Casos o esos campos; los desarrolladores de Mantenimiento van en el rol H38 "ANALISTA - DESARROLLADOR MTTO", perfil 29).
