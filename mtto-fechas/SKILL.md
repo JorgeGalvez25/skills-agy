@@ -110,6 +110,8 @@ En español, breve, con este formato:
   - **Por qué mover la fecha**: la justificación concreta (pausa, en espera de logs o respuesta, sin respuesta desde la entrega del dd/mm…) y por qué la fecha propuesta da tiempo suficiente.
     Si la fecha es provisional porque falta el plazo del desarrollador, dilo y sugiere pedírselo.
 - **Revisar estatus**: viñetas con la descripción del caso en una línea, la acción sugerida (pasar a Entregado, confirmar RSP o LDP, cerrar) y su justificación.
+  Si hay un `pedidos` del TT o un correo `cec`, `rsp` o `ldp`, la viñeta empieza con ese correo (fecha, remitente y, en `pedidos`, el texto citado),
+  sigue con la acción en negritas (p. ej. **Cerrar en VTiger: soporte lo pidió por correo**) y al final lo que diga el standup.
 - **Correos que contradicen el standup** (si aplica): viñetas cortas, también las `anomalias`.
 - **Sin cambio**: viñetas cortas, con la descripción del caso en pocas palabras.
 - **Sin información** (si aplica).
