@@ -52,7 +52,7 @@ Si el caso ya está en Codificando con ese colaborador, no hace falta moverlo. S
 & 'C:\Users\jorge\.gemini\config\skills\mtto-aca\scripts\aca.ps1' -TT TT107494 -Titulo 'TT107494 -EL TREBOL-PANEL CLIENTE-AÑADIR CAMPO FECHA DE PAGO REPORTE DE ABONOS' -Desarrollador 'Martin Reyes' -Solicitante 'josecorral@igas.com.mx' [-Imagen '<ruta de la captura>']
 ```
 
-Usa la herramienta PowerShell con un timeout amplio (unos 120000 ms). Si el título lleva comillas simples, duplícalas.
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 120`). Si el título lleva comillas simples, duplícalas.
 `-Imagen` es la ruta que aparece en `[Image: source: ...]` del mensaje; sin captura, no lo pases.
 
 El script:

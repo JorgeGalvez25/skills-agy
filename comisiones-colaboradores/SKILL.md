@@ -35,7 +35,7 @@ Primero revisa `$MES\PorBeneficiario`. Si ya hay archivos `Mantenimiento_Comisio
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-colaboradores\scripts\colaboradores.ps1'
 ```
 
-Usa la herramienta PowerShell con un timeout amplio (unos 300000 ms). Agrega `-Sobrescribir` solo si el usuario lo autoriza; sin esa opción, el script se detiene si un archivo ya existe.
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 300`). Agrega `-Sobrescribir` solo si el usuario lo autoriza; sin esa opción, el script se detiene si un archivo ya existe.
 
 Si falla porque el archivo está abierto, pide al usuario que lo cierre y vuelve a correrlo.
 
@@ -52,7 +52,7 @@ Si en esta ejecución generaste los Excel, aquí terminas: **no hagas borradores
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-colaboradores\scripts\correos.ps1'
 ```
 
-Usa la herramienta PowerShell con un timeout de unos 180000 ms. Por cada Excel de `PorBeneficiario`, el script deja un borrador en Outlook con ese archivo adjunto, tal como esté guardado. **No lo envía.** Si ya había un borrador con el mismo asunto para esa persona, lo borra y crea uno nuevo. Si un Excel (de `PorBeneficiario`, el concentrado o `CambiosProceso.xlsm`) está abierto, se detiene antes de hacer nada; pide al usuario que lo cierre y vuelve a correrlo.
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 180`). Por cada Excel de `PorBeneficiario`, el script deja un borrador en Outlook con ese archivo adjunto, tal como esté guardado. **No lo envía.** Si ya había un borrador con el mismo asunto para esa persona, lo borra y crea uno nuevo. Si un Excel (de `PorBeneficiario`, el concentrado o `CambiosProceso.xlsm`) está abierto, se detiene antes de hacer nada; pide al usuario que lo cierre y vuelve a correrlo.
 
 Después actualiza `C:\Users\jorge\Dropbox\MTTO\ReportesMTTO\CambiosProceso.xlsm` (`Tabla1`) con lo pagado en este mes, según los cambios internos del concentrado (filas 16 a 28; externos y Mejoras no se tocan):
 

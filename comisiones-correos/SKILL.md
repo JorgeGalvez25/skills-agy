@@ -46,7 +46,7 @@ Si el usuario nombra uno o varios TT (por ejemplo, los que editó), pásalos con
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-correos\scripts\correos.ps1' -TT TT105878,TT102841 -Desc @{ ... }
 ```
 
-Usa la herramienta PowerShell con un timeout amplio (unos 120000 ms).
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 120`).
 
 Por cada `HorasCambioTT#####.xlsx`, el script:
 

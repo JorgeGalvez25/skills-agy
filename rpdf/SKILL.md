@@ -17,7 +17,7 @@ Requiere Excel y Word instalados (se usan por COM): son los que dan el PDF fiel 
 
 ## Pasos
 
-1. **Ejecuta**, sin argumentos, con la herramienta PowerShell, en primer plano y con `timeout` de 600000. El script toma la carpeta actual:
+1. **Ejecuta**, sin argumentos, con `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 600`). El script toma la carpeta actual:
    ```powershell
    & "C:\Users\jorge\.gemini\config\skills\rpdf\scripts\rpdf.ps1"
    ```

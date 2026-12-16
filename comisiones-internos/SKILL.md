@@ -37,7 +37,7 @@ Los Excel los crea **siempre** `scripts/generar.ps1` a partir de la plantilla de
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-internos\scripts\generar.ps1' -TT TT104919,TT105977
 ```
 
-Usa la herramienta PowerShell con un timeout amplio (unos 300000 ms).
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 300`).
 - Agrega `-Sobrescribir` solo si el usuario lo autoriza; sin esa opción, el script se detiene cuando un archivo de salida ya existe.
 - Agrega `-Mes YYYYMM` solo si el usuario pide explícitamente un mes distinto al inmediato anterior.
 

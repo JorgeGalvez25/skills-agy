@@ -74,7 +74,7 @@ Escribe un JSON en el scratchpad (no en la carpeta del mes):
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-final\scripts\concentrado.ps1' -Externos '<ruta del JSON>'
 ```
 
-Si no hay externos, omite `-Externos`. Usa la herramienta PowerShell con un timeout amplio (unos 300000 ms). Agrega `-Sobrescribir` solo si el usuario lo autoriza; sin esa opción, el script se detiene si el archivo ya existe.
+Si no hay externos, omite `-Externos`. Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 300`). Agrega `-Sobrescribir` solo si el usuario lo autoriza; sin esa opción, el script se detiene si el archivo ya existe.
 
 Si falla:
 
@@ -98,7 +98,7 @@ Si `Mantenimiento_Comisiones_<Mes>_<año>.xlsx` ya existe en la carpeta del mes 
 & 'C:\Users\jorge\.gemini\config\skills\comisiones-final\scripts\correo.ps1'
 ```
 
-Usa la herramienta PowerShell con un timeout de unos 120000 ms. **No lo envía.** Reemplaza el borrador previo con el mismo asunto. Si el Excel está abierto, se detiene; pide al usuario que lo cierre y vuelve a correrlo.
+Usa `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 120`). **No lo envía.** Reemplaza el borrador previo con el mismo asunto. Si el Excel está abierto, se detiene; pide al usuario que lo cierre y vuelve a correrlo.
 
 Redacción fija, tomada del correo de octubre 2026 (`<mes>` en minúscula; el de pago es el mes siguiente, con su año):
 
