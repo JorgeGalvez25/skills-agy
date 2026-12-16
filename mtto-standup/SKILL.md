@@ -166,7 +166,7 @@ Sin fecha, el script toma el último día con standups antes de hoy (igual que l
 Lee la caché de #mtto (los 10 días naturales anteriores a la fecha revisada), así que el Paso 1 debe haber terminado.
 Devuelve por colaborador `standupDeHoy`, `hora`, `hallazgos[]` (`regla`, `tt`, `detalle`), `estancados[]`, `faltantes[]` (días hábiles sin standup: `dia`, `ultimoStandup`; solo informativo), `aclarados[]`
 (hallazgos que cubre una aclaración vigente, con su `nota` y `fuente`; no se le vuelven a señalar al colaborador) y `cambiosId[]` (`antes`, `nuevo`, `fuente`: IDs unidos por la marca
-`(antes TT#####)`, por una aclaración o por un correo, que además trae `fecha` y `asunto`). Los hallazgos con evidencia de correo traen `evidencia` (`fecha`, `asunto`). También devuelve `anomaliasCorreo[]` (correos de entrega cuya ruta apunta a otro TT; solo para Jorge) y `diasSinRegistro` (días entre semana sin standup de nadie; no cuentan como hábiles) y `ttCompartidos` (con `tester` cuando alguien lo trae como `PRU`, `ESPBUG` o `FINPRU`).
+`(antes TT#####)`, por una aclaración o por un correo, que además trae `fecha` y `asunto`). Los hallazgos con evidencia de correo traen `evidencia` (`fecha`, `asunto`). También devuelve `anomaliasCorreo[]` (correos de entrega cuya ruta apunta a otro TT; solo para Jorge) y `diasSinRegistro` (días entre semana sin standup de nadie; no cuentan como hábiles) `ttCompartidos` (con `tester` cuando alguien lo trae como `PRU`, `ESPBUG` o `FINPRU`) y `cierresCambio[]` (correos ya enviados de los TT de la ventana: `carta` = «TT##### Entrega de carta de aceptación», `conclusion` = «TT##### Conclusión del cambio», el aviso a Procesos de un cambio interno; con `fecha`, `de` y `asunto`).
 
 | Regla | Qué detecta |
 |---|---|
@@ -241,6 +241,7 @@ El script es estricto a propósito. Antes de redactar, descarta o matiza:
     - **Cobrado** (cliente ≠ `IMAGENSOFT`): viñeta recordándole **mandar la carta de aceptación al cliente** (y mandarlo a `RSP` si sigue en seguimiento).
     - **Interno** (cliente = `IMAGENSOFT`): viñeta recordándole **informar a Evelyn de Procesos que el cambio ya es encuestable y se puede hablar al cliente para validar su satisfacción con el proceso** (y mandarlo a `RSP` si aplica).
     - Si falta el dato del cliente: recordatorio condicional con ambas opciones (cobrado → carta de aceptación; interno → avisar a Evelyn).
+    - **Antes de recordarlo, verifica `cierresCambio`:** si ya hay correo `carta` o `conclusion` del TT, no se le pide (si una retro anterior se lo pidió, va como `corregido` con un "Gracias por mandar…"); si no lo hay, se le recuerda aunque haya pasado a `RSP` o salido del standup, citando la retro anterior ("Te lo comenté el dd/mm…").
   - Soporte pidió tiempo o el fallo es intermitente y la línea no trae plazo (ni una aclaración del TT en `aclaraciones.json`): viñeta pidiéndole que indique en la línea cuándo vuelve a preguntar (`TT##### - F - ENT: soporte lo revisa, preguntar el dd/mm`).
   - Todas van también en "Para ti", con la fecha de entrega y los días transcurridos. Un plazo que el colaborador dé por DM se propone como aclaración (`regla: "seguimiento"`, `tt`, `hasta` = el plazo).
 

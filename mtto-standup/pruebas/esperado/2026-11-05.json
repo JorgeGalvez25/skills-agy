@@ -73,6 +73,15 @@
     }
   },
   "ttCompartidos": [],
+  "cierresCambio": [
+    {
+      "tt": "TT108053",
+      "tipo": "conclusion",
+      "fecha": "05/11/2026",
+      "de": "miguelarmenta@igas.com.mx",
+      "asunto": "TT108053 Conclusión del cambio"
+    }
+  ],
   "ventana": {
     "standups": 53,
     "eventos": 4,

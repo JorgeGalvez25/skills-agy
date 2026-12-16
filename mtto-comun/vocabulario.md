@@ -41,6 +41,7 @@ Aplica a los casos en `entregado` (`ENT`, `EST`) y a los que esperan algo de sop
   - **Cambio interno** (cliente `IMAGENSOFT` en VTiger): recordar **informar a Evelyn de Procesos** que el cambio ya es encuestable y se puede hablar al cliente para validar su satisfacción con el proceso (y pasarlo a `RSP` si aplica).
   - Si no consta el cliente en VTiger, incluir el recordatorio condicional con ambas opciones.
   - Aplica también cuando un cambio pasa a `RSP` tras irse limpio si no consta que ya se envió la carta o el aviso a Evelyn.
+  - Consta con el correo del colaborador (tipo `carta`: «TT##### Entrega de carta de aceptación»; tipo `conclusion`: «TT##### Conclusión del cambio») en la caché de correos; `/mtto-standup` los devuelve en `cierresCambio`. Si ya está, no se recuerda.
 - **Soporte pidió tiempo para revisar** (lo dice su respuesta, un comentario o el standup) **o el fallo es intermitente** (se espera a que se repita):
   no aplica lo anterior. El desarrollador indica el plazo antes de volver a preguntar, en la línea del standup
   (`TT##### - F - ENT: soporte lo revisa, preguntar el 14/12`) o al aclarar el caso por DM. Si no lo indicó, se le pide que lo indique.

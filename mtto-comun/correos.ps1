@@ -23,6 +23,9 @@ function Get-Tipo($a) {
   if ($x -match '^\d{8}_|std-report|report[ae] (de )?caso|reporte caso|solicitud de apoyo') { return 'alta-soporte' }
   if ($x -match 'revision de fallo|apoyo a soporte|\baca\b') { return 'asignacion' }
   if ($x -match 'solicitud de (cambio|mejora)|propuesta tecnica|estima[cs]ion') { return 'solicitud' }
+  # Cierre de un cambio: carta de aceptación (cobrado) o conclusión del cambio (interno, aviso a Procesos)
+  if ($x -match 'carta de aceptacion') { return 'carta' }
+  if ($x -match 'conclusion del? cambio') { return 'conclusion' }
   foreach ($t in 'entrega', 'estatus', 'rsp', 'cec', 'ldp') { if ($x -match "\b$t\b") { return $t } }
   'otro'
 }

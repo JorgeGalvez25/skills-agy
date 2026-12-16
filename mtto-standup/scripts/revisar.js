@@ -488,6 +488,10 @@ try {
   }
   resultado.ttCompartidos = Object.entries(duenos).filter(([, s]) => s.size > 1)
     .map(([tt, s]) => ({ tt, colaboradores: [...s], ...(testers[tt] ? { tester: [...testers[tt]] } : {}) }));
+  // Carta de aceptación (cambio cobrado) o conclusión del cambio (interno) ya enviadas de los TT de la ventana
+  const ttVentana = new Set(Object.values(standups).flat().flatMap(s => s.bloques.flatMap(b => b.items.map(it => it.tt))).filter(Boolean));
+  const cierresCambio = todosCorreos.filter(c => ['carta', 'conclusion'].includes(c.tipo) && !c.respuesta && ttVentana.has(c.tt) && c.fecha.slice(0, 10) <= iso(dia));
+  if (cierresCambio.length) resultado.cierresCambio = cierresCambio.map(c => ({ tt: c.tt, tipo: c.tipo, fecha: dmy(diaCorreo(c)), de: c.de, asunto: c.asunto }));
   if (fs.existsSync(ARCH_RECORDATORIOS)) {
     const ahora = new Date();
     const hoyLocal = utc(ahora.getFullYear(), ahora.getMonth() + 1, ahora.getDate());

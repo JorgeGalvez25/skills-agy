@@ -25,6 +25,20 @@
    "extracto": ""
   },
   {
+   "id": "t2026-11-02 09:00TT108014entrega",
+   "fecha": "2026-11-02 09:00",
+   "carpeta": "enviados",
+   "de": "miguelarmenta@igas.com.mx",
+   "deNombre": "miguelarmenta@igas.com.mx",
+   "para": [],
+   "asunto": "ENTREGA TT108014",
+   "respuesta": false,
+   "tipo": "entrega",
+   "tt": "TT108014",
+   "relaciones": [],
+   "extracto": ""
+  },
+  {
    "id": "t2026-11-02 17:30TT108001entrega",
    "fecha": "2026-11-02 17:30",
    "carpeta": "enviados",
@@ -55,20 +69,6 @@
    "respuesta": false,
    "tipo": "entrega",
    "tt": "TT108002",
-   "relaciones": [],
-   "extracto": ""
-  },
-  {
-   "id": "t2026-11-02 09:00TT108014entrega",
-   "fecha": "2026-11-02 09:00",
-   "carpeta": "enviados",
-   "de": "miguelarmenta@igas.com.mx",
-   "deNombre": "miguelarmenta@igas.com.mx",
-   "para": [],
-   "asunto": "ENTREGA TT108014",
-   "respuesta": false,
-   "tipo": "entrega",
-   "tt": "TT108014",
    "relaciones": [],
    "extracto": ""
   },
@@ -211,20 +211,6 @@
    "extracto": ""
   },
   {
-   "id": "t2026-11-03 10:00TT108003entrega",
-   "fecha": "2026-11-03 10:00",
-   "carpeta": "enviados",
-   "de": "miguelarmenta@igas.com.mx",
-   "deNombre": "miguelarmenta@igas.com.mx",
-   "para": [],
-   "asunto": "RE: ENTREGA TT108003",
-   "respuesta": true,
-   "tipo": "entrega",
-   "tt": "TT108003",
-   "relaciones": [],
-   "extracto": ""
-  },
-  {
    "id": "t2026-11-03 09:00TT108020asignacion",
    "fecha": "2026-11-03 09:00",
    "carpeta": "entrada",
@@ -283,6 +269,42 @@
    "extracto": ""
   },
   {
+   "id": "t2026-11-03 10:00TT108003entrega",
+   "fecha": "2026-11-03 10:00",
+   "carpeta": "enviados",
+   "de": "miguelarmenta@igas.com.mx",
+   "deNombre": "miguelarmenta@igas.com.mx",
+   "para": [],
+   "asunto": "RE: ENTREGA TT108003",
+   "respuesta": true,
+   "tipo": "entrega",
+   "tt": "TT108003",
+   "relaciones": [],
+   "extracto": ""
+  },
+  {
+   "id": "t2026-11-04 08:00TT108081asignacion",
+   "fecha": "2026-11-04 08:00",
+   "carpeta": "entrada",
+   "de": "jorgegalvez@igas.com.mx",
+   "deNombre": "jorgegalvez@igas.com.mx",
+   "para": [
+    "miguelarmenta@igas.com.mx"
+   ],
+   "asunto": "REVISIÓN DE FALLO: TT108081",
+   "respuesta": false,
+   "tipo": "asignacion",
+   "tt": "TT108081",
+   "relaciones": [
+    {
+     "tt": "TT108080",
+     "tipo": "soporte",
+     "evidencia": "CASO SOPORTE: TT108080"
+    }
+   ],
+   "extracto": ""
+  },
+  {
    "id": "t2026-11-04 09:00TT108050cec",
    "fecha": "2026-11-04 09:00",
    "carpeta": "enviados",
@@ -311,6 +333,20 @@
    "extracto": ""
   },
   {
+   "id": "t2026-11-04 10:00TT108081rsp",
+   "fecha": "2026-11-04 10:00",
+   "carpeta": "enviados",
+   "de": "miguelarmenta@igas.com.mx",
+   "deNombre": "miguelarmenta@igas.com.mx",
+   "para": [],
+   "asunto": "RSP TT108081",
+   "respuesta": false,
+   "tipo": "rsp",
+   "tt": "TT108081",
+   "relaciones": [],
+   "extracto": ""
+  },
+  {
    "id": "t2026-11-04 17:30TT108053entrega",
    "fecha": "2026-11-04 17:30",
    "carpeta": "enviados",
@@ -325,40 +361,20 @@
    "extracto": ""
   },
   {
-   "id": "t2026-11-04 08:00TT108081asignacion",
-   "fecha": "2026-11-04 08:00",
+   "id": "t2026-11-05 08:30TT108009pedido",
+   "fecha": "2026-11-05 08:30",
    "carpeta": "entrada",
-   "de": "jorgegalvez@igas.com.mx",
-   "deNombre": "jorgegalvez@igas.com.mx",
+   "de": "carlosaraujo@igas.com.mx",
+   "deNombre": "carlosaraujo@igas.com.mx",
    "para": [
-    "miguelarmenta@igas.com.mx"
+    "jorgegalvez@igas.com.mx"
    ],
-   "asunto": "REVISIÓN DE FALLO: TT108081",
-   "respuesta": false,
-   "tipo": "asignacion",
-   "tt": "TT108081",
-   "relaciones": [
-    {
-     "tt": "TT108080",
-     "tipo": "soporte",
-     "evidencia": "CASO SOPORTE: TT108080"
-    }
-   ],
-   "extracto": ""
-  },
-  {
-   "id": "t2026-11-04 10:00TT108081rsp",
-   "fecha": "2026-11-04 10:00",
-   "carpeta": "enviados",
-   "de": "miguelarmenta@igas.com.mx",
-   "deNombre": "miguelarmenta@igas.com.mx",
-   "para": [],
-   "asunto": "RSP TT108081",
-   "respuesta": false,
-   "tipo": "rsp",
-   "tt": "TT108081",
+   "asunto": "RE: 20261103_TT108009_iGasBancos_Error de cheques",
+   "respuesta": true,
+   "tipo": "alta-soporte",
+   "tt": "TT108009",
    "relaciones": [],
-   "extracto": ""
+   "extracto": "Buenos días Jorge, Favor de cancelar este caso, gracias. Saludos, quedo a sus órdenes. Carlos Araujo"
   },
   {
    "id": "t2026-11-05 09:00TT108061asignacion",
@@ -383,20 +399,36 @@
    "extracto": ""
   },
   {
-   "id": "t2026-11-05 08:30TT108009pedido",
-   "fecha": "2026-11-05 08:30",
-   "carpeta": "entrada",
-   "de": "carlosaraujo@igas.com.mx",
-   "deNombre": "carlosaraujo@igas.com.mx",
+   "carpeta": "enviados",
+   "de": "miguelarmenta@igas.com.mx",
+   "deNombre": "miguelarmenta@igas.com.mx",
    "para": [
-    "jorgegalvez@igas.com.mx"
+    "atencionaclientes@imagensoft.com.mx"
    ],
-   "asunto": "RE: 20261103_TT108009_iGasBancos_Error de cheques",
-   "respuesta": true,
-   "tipo": "alta-soporte",
-   "tt": "TT108009",
+   "tt": "TT108053",
    "relaciones": [],
-   "extracto": "Buenos días Jorge, Favor de cancelar este caso, gracias. Saludos, quedo a sus órdenes. Carlos Araujo"
+   "extracto": "",
+   "id": "t2026-11-05 10:00TT108053conclusion",
+   "fecha": "2026-11-05 10:00",
+   "asunto": "TT108053 Conclusión del cambio",
+   "respuesta": false,
+   "tipo": "conclusion"
+  },
+  {
+   "carpeta": "enviados",
+   "de": "atencionaclientes@imagensoft.com.mx",
+   "deNombre": "miguelarmenta@igas.com.mx",
+   "para": [
+    "atencionaclientes@imagensoft.com.mx"
+   ],
+   "tt": "TT108053",
+   "relaciones": [],
+   "extracto": "",
+   "id": "t2026-11-05 11:00TT108053conclusionRE",
+   "fecha": "2026-11-05 11:00",
+   "asunto": "RE: TT108053 Conclusión del cambio",
+   "respuesta": true,
+   "tipo": "conclusion"
   }
  ]
 }
