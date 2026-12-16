@@ -3,6 +3,7 @@
 //   node vtiger.js caso TT#####                     -> detalle del caso, comentarios y caso de soporte relacionado
 //   node vtiger.js buscar <TT#####|texto>           -> casos por número, por ticket de soporte (cf_1275) o por título
 //   node vtiger.js tablero [colaborador]            -> casos abiertos de Proyectos del equipo, por colaborador y estatus
+//   node vtiger.js ficha TT#####                    -> ficha del caso registrado ([etiqueta, valor]) para el chat y el borrador
 //   node vtiger.js casos TT##### [TT#####...]        -> ficha corta de varios casos (y los definitivos que los tienen como soporte)
 //   node vtiger.js vista TT#####                    -> encabezado del caso como lo muestra VTiger (para la imagen del ACA)
 //   node vtiger.js promesas [colaborador]           -> fallos en PROCESO (Revisión) y ENTREGADO con su fecha promesa
@@ -13,7 +14,7 @@
 //                                                    -> sin --confirmar solo muestra lo que haría
 //   node vtiger.js editar TT##### campo=valor [campo=...] [--confirmar]
 //                                                    -> corrige datos de registro (revise); sin --confirmar solo muestra lo que haría
-//   node vtiger.js registrar TT<soporte> titulo="CLIENTE-MÓDULO-DESCRIPCIÓN" descripcion="svn://..." [tipo=fallo] [modulo=..] [solicitante=..] [campo=valor] [--confirmar] [--duplicar]
+//   node vtiger.js registrar TT<soporte>|interno titulo="CLIENTE-MÓDULO-DESCRIPCIÓN" descripcion="svn://..." [tipo=fallo] [modulo=..] [solicitante=..] [campo=valor] [--confirmar] [--duplicar]
 //                                                    -> registra un Cambio (o un Fallo con tipo=fallo) de Proyectos desde su ticket de soporte; sin --confirmar solo muestra lo que haría
 const fs = require('fs');
 const crypto = require('crypto');
@@ -334,14 +335,20 @@ async function editar(tt, campos, confirmar = false) {
 }
 
 // Registra un Cambio (o un Fallo con tipo=fallo) de Proyectos a partir de su ticket de soporte (create y revise del título con el TT nuevo)
+// Con soporte=interno no hay ticket: cuenta y contacto de IMAGENSOFT y sin soporte relacionado
 async function registrar(soporte, datos, confirmar = false, duplicar = false) {
-  const [s] = await query(`SELECT * FROM HelpDesk WHERE ticket_no=${q(soporte.toUpperCase())}`);
+  const interno = /^interno$/i.test(soporte);
+  const [s] = interno
+    ? [{ ticket_no: '', id: '', parent_id: '11x16139', contact_id: '12x1694', cf_1663: 'Otros', ticket_classification: '' }]
+    : await query(`SELECT * FROM HelpDesk WHERE ticket_no=${q(soporte.toUpperCase())}`);
   if (!s) throw new Error(`No existe el caso ${soporte}.`);
   const { titulo, modulo, descripcion: desc, solicitante, tipo, ...extra } = datos;
+  if (interno && !solicitante) throw new Error('En un registro interno indica solicitante=.');
+  if (/^TT\d+$/i.test(extra.caso_origen || '')) extra.caso_origen = (await caso(extra.caso_origen)).id;
   const fallo = /^fallo$/i.test(tipo || '');
   const descripcion = fallo && desc && !/\.docx$/i.test(desc.trim()) ? `${desc.trim()}.docx` : desc;
   if (!titulo || !descripcion) throw new Error('Faltan titulo= (sin el TT) y descripcion= (ruta svn de la solicitud).');
-  const existentes = (await query(`SELECT ticket_no,ticket_title FROM HelpDesk WHERE cf_1275=${q(s.ticket_no)}`))
+  const existentes = interno ? [] : (await query(`SELECT ticket_no,ticket_title FROM HelpDesk WHERE cf_1275=${q(s.ticket_no)}`))
     .map(t => `${t.ticket_no} ${t.ticket_title}`);
   // Solicitante: nombre, usuario o correo de VTiger (por omisión el asignado del soporte), en mayúsculas sin acentos
   const us = Object.values(await leerUsuarios());
@@ -356,7 +363,7 @@ async function registrar(soporte, datos, confirmar = false, duplicar = false) {
     ticket_title: `-${titulo.trim().replace(/^-/, '')}`, description: descripcion,
     parent_id: s.parent_id, contact_id: s.contact_id, ticket_company: s.ticket_company || 'I-Gas', cf_1661: s.cf_1661 || '0',
     cf_1663: modulo || s.cf_1663, cf_751: 'Proyectos', cf_871: 'I-Gas', cf_1074: '1', ticketstatus: 'Open', ticketpriorities: 'Normal',
-    ticketseverities: 'Minor', ticketcategories: 'Poliza', cf_1405: 'General',
+    ticketseverities: 'Minor', ticketcategories: interno ? 'Interno' : 'Poliza', cf_1405: 'General',
     ...(fallo
       ? { cf_867: 'Fallo', cf_757: 'Fallo', cf_1084: 'Sin asignar', ticket_classification: /^No reporta/.test(s.ticket_classification) ? s.ticket_classification : 'No reporta - Programable' }
       : { cf_867: 'Cambio', cf_757: 'Cambio', cf_905: 'Mejora', cf_1086: 'Sin asignar', ticket_classification: 'No reporta - Programable' }),
@@ -403,10 +410,31 @@ async function vista(tt) {
   };
 }
 
+// Ficha del caso recién registrado: [etiqueta, valor] para el chat y el borrador
+async function fichaRegistro(tt) {
+  const [t] = await query(`SELECT * FROM HelpDesk WHERE ticket_no=${q(tt.toUpperCase())}`);
+  if (!t) throw new Error(`No existe el caso ${tt}.`);
+  const nombre = async (id, f) => id ? f(await retrieve(id)) : '';
+  const u = (await leerUsuarios())[t.assigned_user_id];
+  const fallo = t.cf_867 === 'Fallo';
+  const origen = await nombre(t.caso_origen, c => c.ticket_no);
+  const estatus = fallo ? t.cf_1084 : t.cf_1086;
+  // Soporte y origen, solo los que haya
+  const rel = [['Soporte', t.cf_1275], ['Origen', origen]].filter(([, v]) => v);
+  return [['Título', t.ticket_title],
+    ['Tipo', [t.cf_867, fallo ? '' : t.cf_905].filter(Boolean).join(' · ') + (t.ticketcategories === 'Interno' ? ' (interno)' : '')],
+    ['Cuenta / contacto', `${await nombre(t.parent_id, a => a.accountname)} / ${await nombre(t.contact_id, c => `${c.firstname} ${c.lastname}`.trim())}`],
+    ['Módulo', t.cf_1663], ['Solicitante', t.cf_875],
+    ...(rel.length ? [[rel.length === 2 ? 'Soporte / origen' : rel[0][0], rel.map(r => r[1]).join(' / ')]] : []),
+    // Melissa Virtual (19x64) es el asignado por omisión: solo se muestra el estatus
+    t.assigned_user_id === '19x64' ? ['Estatus', estatus] : ['Estatus / asignado', `${estatus} / ${u ? u.nombre : t.assigned_user_id}`]];
+}
+
 if (require.main === module) {
   (async () => {
     const [cmd, ...a] = process.argv.slice(2);
     const ver = x => console.log(JSON.stringify(x, null, 1));
+    if (cmd === 'ficha' && a[0]) return ver(await fichaRegistro(a[0]));
     if (cmd === 'caso' && a[0]) return ver(await detalle(a[0]));
     if (cmd === 'buscar' && a[0]) return ver(await buscar(a.join(' ')));
     if (cmd === 'casos' && a[0]) return ver(await casos(a.join(' ').split(/[\s,]+/)));

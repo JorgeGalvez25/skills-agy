@@ -3,8 +3,10 @@
 #   correo.ps1 -TT TT##### -Folio TT##### -Nombre 'José'      -> borrador "RE:" para el solicitante, CC al resto (no lo envía)
 #   correo.ps1 -TT TT##### -Corregir 'obs 1','obs 2' -Nombre 'José' -> borrador "RE:" con lo que soporte debe corregir antes del registro (no lo envía); con -Folio, después del registro (fallo P1)
 #   correo.ps1 -Pendientes [-Dias 3]                           -> JSON de las solicitudes recibidas en los últimos N días hábiles, una por TT
+#   correo.ps1 -Asunto '<texto>' [-Folio TT##### -Nombre 'Saulo'] -> igual que -TT para una solicitud interna sin ticket de soporte ni svn; el borrador lleva CC a Diana
 param(
   [string]$TT,
+  [string]$Asunto,
   [string]$Folio,
   [string[]]$Corregir,
   [string]$Nombre,
@@ -23,9 +25,10 @@ $ol = New-Object -ComObject Outlook.Application
 $ns = $ol.GetNamespace('MAPI')
 $hallados = New-Object Collections.ArrayList
 $re = '^\s*(RE|RV|FW|FWD)\s*:'
+$raices = @($ns.GetDefaultFolder(6)) + @($ns.GetDefaultFolder(6).Parent.Folders | Where-Object { $_.Name -eq 'Diana' })  # Bandeja de entrada y carpeta Diana
 function Buscar($carpeta, $filtro, $campo = 'subject') {
   foreach ($x in $carpeta.Items.Restrict("@SQL=""urn:schemas:httpmail:$campo"" LIKE '%$filtro%'")) {
-    if ($x.Class -eq 43 -and $x.Subject -notmatch '^\s*(RV|FW|FWD)\s*:' -and $x.Body -match 'svn://' -and
+    if ($x.Class -eq 43 -and $x.Subject -notmatch '^\s*(RV|FW|FWD)\s*:' -and ($Asunto -or $x.Body -match 'svn://') -and
         -not ($hallados | Where-Object { $_.EntryID -eq $x.EntryID })) { [void]$hallados.Add($x) }
   }
   foreach ($s in $carpeta.Folders) { Buscar $s $filtro $campo }
@@ -49,7 +52,7 @@ if ($Pendientes) {
   # Desde las 00:00 del N-ésimo día hábil anterior a hoy (sin sábados ni domingos)
   $desde = (Get-Date).Date; $n = 0
   while ($n -lt $Dias) { $desde = $desde.AddDays(-1); if ($desde.DayOfWeek -notin 'Saturday', 'Sunday') { $n++ } }
-  foreach ($f in 'solicitud', 'reporte', '_TT') { Buscar $ns.GetDefaultFolder(6) $f }
+  foreach ($r in $raices) { foreach ($f in 'solicitud', 'reporte', '_TT') { Buscar $r $f } }
   $lista = $hallados | Where-Object { $_.ReceivedTime -ge $desde -and (Remitente $_) -ne $yo -and
       $_.Subject -match 'solicitud\s+de\s+(cambio|mejora|fallo)|reporte\s+de\s+caso|^\s*((RE|RV)\s*:\s*)?\d{8}_TT\d+' } |
     ForEach-Object { [pscustomobject]@{ tt = TTde $_; m = $_ } } | Where-Object { $_.tt } |
@@ -62,11 +65,17 @@ if ($Pendientes) {
   return
 }
 
-if (-not $TT) { throw 'Falta -TT (o usa -Pendientes)' }
-$TT = $TT.Trim().ToUpper()
-Buscar $ns.GetDefaultFolder(6) $TT
-if (-not ($hallados | Where-Object { $_.Subject -notmatch $re })) { Buscar $ns.GetDefaultFolder(6) $TT 'textdescription' }  # asunto genérico sin el TT
-$g = @($hallados | Where-Object { (TTde $_) -eq $TT -and (Remitente $_) -ne $yo })
+if ($Asunto) {  # solicitud interna: se identifica por el asunto
+  $TT = $Asunto.Trim()
+  foreach ($r in $raices) { Buscar $r $TT }
+  $g = @($hallados | Where-Object { (Remitente $_) -ne $yo })
+} else {
+  if (-not $TT) { throw 'Falta -TT o -Asunto (o usa -Pendientes)' }
+  $TT = $TT.Trim().ToUpper()
+  foreach ($r in $raices) { Buscar $r $TT }
+  if (-not ($hallados | Where-Object { $_.Subject -notmatch $re })) { foreach ($r in $raices) { Buscar $r $TT 'textdescription' } }  # asunto genérico sin el TT
+  $g = @($hallados | Where-Object { (TTde $_) -eq $TT -and (Remitente $_) -ne $yo })
+}
 if (-not $g.Count) { throw "No encontré en Outlook el correo de la solicitud $TT" }
 $m = Original $g
 $u = Ultimo $g $m
@@ -102,9 +111,16 @@ if ($Corregir) {
   $Folio = $Folio.Trim().ToUpper()
   $marca = "folio: $Folio"
   if ($tipo -eq 'fallo' -and $svn -notmatch '\.docx$') { $svn += '.docx' }  # el reporte de caso es un Word
+  # Ficha del caso (la misma del chat, sin liga) en una tabla
+  $celda = "style='border:solid #BFBFBF 1.0pt;padding:2pt 6pt'"
+  $filas = (node 'C:/Users/jorge/.gemini/config/skills/mtto-comun/vtiger.js' ficha $Folio | Out-String | ConvertFrom-Json) | ForEach-Object {
+    "<tr><td $celda><b>$([Net.WebUtility]::HtmlEncode($_[0]))</b></td><td $celda>$([Net.WebUtility]::HtmlEncode($_[1]))</td></tr>" }
+  if ($LASTEXITCODE) { throw "No pude leer la ficha de $Folio" }
   $cuerpo = @"
-<p class=MsoNormal>Envío solicitud de $tipo con el siguiente folio: $Folio<o:p></o:p></p>
-<p class=MsoNormal><span style='color:#2F5597'>$([Net.WebUtility]::HtmlEncode($svn))</span><o:p></o:p></p>
+<p class=MsoNormal>Se registró solicitud de $(if ($tipo -eq 'fallo') { 'fallo' } else { 'cambio' }) con el siguiente folio: $Folio<o:p></o:p></p>
+<p class=MsoNormal><o:p>&nbsp;</o:p></p>
+<table class=MsoNormalTable border=0 cellspacing=0 cellpadding=0 style='border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt'>$($filas -join '')</table>
+$(if ($svn) { "<p class=MsoNormal><o:p>&nbsp;</o:p></p><p class=MsoNormal><span style='color:#2F5597'>$([Net.WebUtility]::HtmlEncode($svn))</span><o:p></o:p></p>" })
 "@
 }
 $previos = @($borradores.Items | Where-Object { $_.Subject -like "*$TT*" -and $_.HTMLBody -like "*$marca*" })
@@ -112,7 +128,7 @@ foreach ($p in $previos) { $p.Delete() }
 $r = $u.ReplyAll()
 while ($r.Recipients.Count) { $r.Recipients.Remove(1) }
 [void]$r.Recipients.Add($de)
-$ccs = if ($Corregir) { @($diana) | Where-Object { $_ -ne $de } } else { $para + $cc | Where-Object { $_ -and $_ -notin $excluir -and $_ -ne $de } | Select-Object -Unique }
+$ccs = if ($Corregir) { @($diana) | Where-Object { $_ -ne $de } } else { @($para) + @($cc) + @(if ($Asunto) { $diana }) | Where-Object { $_ -and $_ -notin $excluir -and $_ -ne $de } | Select-Object -Unique }
 foreach ($c in $ccs) { $x = $r.Recipients.Add($c); $x.Type = 2 }
 [void]$r.Recipients.ResolveAll()
 $saludo = if ((Get-Date).Hour -lt 12) { 'Buen día' } else { 'Buenas tardes' }
