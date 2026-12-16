@@ -1,13 +1,15 @@
 ---
 name: mtto-capturas
-description: Genera capturas de pantalla reales de pantallas "en funcionamiento" sin instalar ni configurar el sistema, para sistemas Delphi 7, C# (WinForms) y Web (ASP.NET, Razor, HTML/JS). En Delphi y C# compila un programa de demostración que carga el diseño real de la punta de la rama (DFM, o Designer.cs y .resx), lo llena con datos simulados verosímiles y captura la ventana viva (íconos, imágenes y barra de título reales); en Web arma una maqueta HTML con el marcado, CSS, JS e imágenes reales del sitio y la captura con Edge. Sirve para llenar los [CAPTURA: …] del informe de /mtto-docu, para manuales o para mostrar un cambio a soporte. Usar cuando digan "/mtto-capturas", "genera las capturas del TT", "saca la captura del formulario/de la página", "llena las capturas del informe" o pidan una imagen de cómo se ve una pantalla Delphi, C# o web con datos.
+description: Genera capturas de pantalla reales de pantallas "en funcionamiento" sin instalar ni configurar el sistema, para sistemas Delphi 7, C# (WinForms), Web (ASP.NET, Razor, HTML/JS) y Android (Jetpack Compose o layouts XML: POSAndroid/Fueling, TabletAndroid). En Delphi y C# compila un programa de demostración que carga el diseño real de la punta de la rama (DFM, o Designer.cs y .resx), lo llena con datos simulados verosímiles y captura la ventana viva (íconos, imágenes y barra de título reales); en Web arma una maqueta HTML con el marcado, CSS, JS e imágenes reales del sitio y la captura con Edge; en Android compila una DemoActivity que dibuja la pantalla real (Composable o layout XML) con datos simulados y la captura en un emulador del tamaño del equipo. Sirve para llenar los [CAPTURA: …] del informe de /mtto-docu, para manuales o para mostrar un cambio a soporte. Usar cuando digan "/mtto-capturas", "genera las capturas del TT", "saca la captura del formulario/de la página", "llena las capturas del informe" o pidan una imagen de cómo se ve una pantalla Delphi, C#, web o Android (Fueling, Tablet) con datos.
 argument-hint: "<ruta del repo> [rama|commit] [formularios/páginas… | informe.json]"
 ---
 
-# Capturas de pantallas Delphi, C# y Web (/mtto-capturas)
+# Capturas de pantallas Delphi, C#, Web y Android (/mtto-capturas)
 
-**Versión: 2.2 (07/12/2026)** · Responsable: jefe del departamento de mantenimiento.
+**Versión: 2.3 (15/12/2026)** · Responsable: jefe del departamento de mantenimiento.
 
+> Cambios de la 2.3: apps Android (Jetpack Compose y layouts XML) con `New-DemoAndroid.ps1` y `Capturar-Android.ps1`, en un emulador del tamaño del equipo.
+>
 > Cambios de la 2.2: formularios que el sistema muestra sin barra de título (`-SinBorde`), posiciones corregidas cuando el DFM se guardó con la forma desplazada, datasets con campos persistentes convertidos en `TClientDataSet` con sus formatos y revisión de que las rejillas muestren todos sus datos.
 >
 > Cambios de la 2.1: flechas rojas que señalan un botón u opción nueva o un dato que se quiere resaltar (`-Marcar` y `Marcar-Captura.ps1`).
@@ -15,7 +17,7 @@ argument-hint: "<ruta del repo> [rama|commit] [formularios/páginas… | informe
 > Cambios de la 2.0: soporte para formularios C# WinForms (`New-DemoWinForms.ps1` + MSBuild) y páginas web (maqueta HTML + `Capturar-Web.ps1` con Edge). `Capturar-Formulario.ps1` compila Delphi o C# según la demo y busca la ventana dentro del proceso de la demo.
 
 Produce una captura PNG por pantalla (o por estado de una pantalla) que no se distingue de la del sistema real,
-porque **es** el diseño real dibujado por su propio motor (VCL, WinForms o el navegador con el CSS del sitio): solo cambian los datos, que son simulados.
+porque **es** el diseño real dibujado por su propio motor (VCL, WinForms, el navegador con el CSS del sitio o Android): solo cambian los datos, que son simulados.
 
 **Carpeta de la skill** (`$CAP`): `$env:USERPROFILE\.gemini\config\skills\mtto-capturas`. Scripts en `$CAP\scripts`.
 
@@ -33,6 +35,7 @@ porque **es** el diseño real dibujado por su propio motor (VCL, WinForms o el n
 - **Delphi 7**: `C:\Program Files (x86)\Borland\Delphi7` (o `-Delphi <ruta>`). Si el módulo es de otra versión de Delphi (`.dproj`, propiedades `Explicit*` en el DFM), no aplica: deja el marcador para pegar a mano.
 - **C# WinForms**: Visual Studio o Build Tools con MSBuild (se localiza con `vswhere`) y el paquete de destino de .NET Framework 4.8. La demo se compila para 4.8 aunque el proyecto sea 3.5/4.x: WinForms dibuja igual.
 - **Web**: Microsoft Edge (`msedge.exe`) y Python (para servir la maqueta por HTTP local con `-Raiz`).
+- **Android**: SDK en `%LOCALAPPDATA%\Android\Sdk` con el emulador y una imagen de sistema x86_64 (`system-images\…`), y un JDK 17 o 21 (`JAVA_HOME` o descomprimido en `~\.jdks`). El JDK de Android Studio puede ser más nuevo de lo que acepta Gradle 8; el script lo descarta solo. La primera compilación descarga Gradle y las dependencias (varios minutos).
 - Sesión de escritorio abierta (Delphi y C#: la ventana debe mostrarse) y `powershell.exe` 5.1 (el `Add-Type` con `System.Drawing` falla en PowerShell 7).
 - Ejecutar scripts desde `run_command`: `& "<script>" <parámetros>` (o `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<script>" <parámetros>`).
 
@@ -49,6 +52,8 @@ porque **es** el diseño real dibujado por su propio motor (VCL, WinForms o el n
 | Delphi 7 | `.dpr`, `.dof`, `.dfm` | `.dfm` y `.pas` del formulario y el `.res` del proyecto principal que lo usa (el `.dpr` que lista la unidad, p. ej. `PDISMENU.res`) para el ícono real. Si viene de una opción de menú, busca el caption en `U???MENU.dfm` y sigue al `Create`/`ShowModal` en el `.pas`. |
 | C# WinForms | `.csproj` con `<OutputType>WinExe`, `<Forma>.Designer.cs` | `.cs` del formulario (con su `.Designer.cs` y `.resx`). Desde un menú, sigue el `ToolStripMenuItem` o botón del formulario principal a su `new FrmX()`/`ShowDialog`. |
 | Web | `.aspx`/`.Master`/`.ascx`, `.cshtml`/`_Layout`, `.html` + JS, `Web.config`, `package.json` | La página, su página maestra o layout, los controles de usuario que incluye y la carpeta raíz del sitio (la del `Web.config`/`.csproj` web o la que sirve los estáticos). |
+| Android Compose | `build.gradle(.kts)` con `compose = true`, funciones `@Composable` | La función de la pantalla (p. ej. `HomeScreen`), su ruta en el `NavHost` (`navigation\…`) y el `ViewModel` que le da los datos. |
+| Android XML | `res\layout\*.xml`, `Activity`/`Fragment` con `setContentView`/`inflate` | El layout, los que incluye (`<include>`, `inflate` de celdas de rejilla o lista) y el código que lo llena (`Fragment`, `Adapter`). |
 
 Por cada captura define **el estado que debe mostrarse**: qué pestaña, qué registro, qué campo nuevo lleno, qué mensaje.
 Define también si lleva **flecha roja** (ver "Flechas") y a qué control.
@@ -152,6 +157,33 @@ New-Item -ItemType Directory -Force "<trabajo>\sitio" | Out-Null
 
 Sirve la raíz por HTTP local, abre la maqueta en Edge sin ventana y guarda la captura del área de la página (sin la barra del navegador). Ajusta `-Ancho`/`-Alto` a lo que deba verse: una página larga necesita más alto; un diseño responsivo cambia con el ancho (usa el de un equipo de escritorio salvo que el paso sea para móvil). Sigue en el paso 4.
 
+## Paso 2D. Android (Compose o XML)
+
+**Tamaño del equipo.** La captura se toma en un emulador con la resolución y densidad del equipo real, en su orientación (`android:screenOrientation` del manifiesto). Valores de referencia: Fueling (POSAndroid, terminal de mano vertical) `-Ancho 720 -Alto 1280 -Dpi 320` (360 × 640 dp); Tablet (horizontal) `-Ancho 1280 -Alto 800 -Dpi 160` (1280 × 800 dp). Si conoces el modelo, usa su resolución.
+
+**Preparar la demo**
+
+```powershell
+& "$CAP\scripts\New-DemoAndroid.ps1" -Repo "<repo>" -Tip <tip> -Carpeta "<trabajo>\<Demo>" [-Modulo app] [-Tipo Compose|Xml]
+```
+
+- **Compose**: extrae el proyecto completo de la punta y agrega en `app\src\debug` una `DemoActivity` (con `@AndroidEntryPoint` si el proyecto usa Hilt). En su función `Pantalla(pantalla)` llama a las mismas funciones `@Composable` del sistema dentro del tema de la app. Si la pantalla recibe un `ViewModel`, pídelo con `hiltViewModel()` y llena su estado con los métodos públicos que usa la app (p. ej. `updateList`, `setSelectedPosition`) o, si no hay, llama a la función hija que recibe los datos (la tarjeta, la lista). Para la navegación, `rememberNavController()`. Ninguna llamada de red debe completarse: si el `init` de un `ViewModel` consulta el servidor, la falla debe quedar oculta o mostrar lo mismo que en operación; si muestra un diálogo de error, dibuja la pantalla sin ese `ViewModel`.
+- **XML**: arma un proyecto independiente con la carpeta `res` del módulo y las bibliotecas de vistas del `build.gradle` original (no compila el código del sistema: sirve para proyectos con Gradle antiguo). En `DemoActivity.onCreate` infla el layout (`setContentView(R.layout.…)`), infla las celdas de rejillas y listas con su layout de celda (`item_…`) y llena cada vista como lo hacen el `Fragment` o el `Adapter` del original: textos, formatos (`String.format`), colores por estado, visibilidad. Un `Fragment` que se carga en un contenedor se infla dentro de ese contenedor (`layoutInflater.inflate(R.layout.x, contenedor, true)`).
+
+Cada estado o pantalla es un valor del extra `pantalla` (`"home"`, `"contado"`, `"home_despachando"`). Las barras del sistema van ocultas: la captura es el área de la app.
+
+**Compilar y capturar**
+
+```powershell
+& "$CAP\scripts\Capturar-Android.ps1" -Carpeta "<trabajo>\<Demo>" -Pantalla <valor> -Salida "<trabajo>\<nombre>.png" -Ancho 720 -Alto 1280 -Dpi 320 [-Espera 2500] [-SinCompilar] [-Marcar "x,y,ancho,alto[,lado]"] [-Apagar]
+```
+
+Compila (`assembleDebug`), crea si falta un AVD `mtto_<ancho>x<alto>_<dpi>`, lo arranca sin ventana (la primera vez tarda 1–3 minutos), instala, abre la pantalla y la captura. El emulador queda encendido para las siguientes capturas; con varias pantallas de la misma demo, compila solo la primera vez y usa `-SinCompilar` en las demás. Si la demo truena, el script muestra la excepción del `logcat`. Apágalo al terminar (`-Apagar` en la última o `adb emu kill`).
+
+Flechas: en píxeles de la captura con `-Marcar` (Compose: 1 dp = `Dpi/160` px).
+
+Sigue en el paso 4.
+
 ## Paso 3. Compilar y capturar (Delphi y C#)
 
 ```powershell
@@ -192,7 +224,8 @@ No la pongas en todas las capturas ni en lo que ya es evidente (la única pantal
 - **Delphi 7**: cualquier formulario o diálogo con `.dfm`, pestañas de `TPageControl`, menús principales visibles y mensajes con `-Clase`. No cubre formularios con herencia visual (`inherited`) ni vistas previas de QuickReport/FastReport.
 - **C# WinForms**: formularios hechos con el diseñador (`Designer.cs`). Con herencia de un formulario base, solo si se incluye el base con `-Incluir`. No cubre WPF, vistas previas de Crystal Reports/ReportViewer ni controles que solo se crean por código en tiempo de ejecución (esos se simulan en `CargarDatos` copiando el código del original).
 - **Web**: páginas cuyo HTML final se puede reconstruir del marcado (WebForms, Razor, HTML/JS). No cubre SPA sin compilar, diálogos nativos del navegador (`alert`) ni la barra del navegador.
-- Ninguno cubre menús desplegados, la Tablet ni pantallas de otros sistemas: esos pasos quedan como marcador para pegar a mano.
+- **Android**: pantallas Compose cuyo estado se puede llenar sin servidor y layouts XML (también celdas de rejillas y listas, y `Fragment` inflados en su contenedor). No cubre la cámara, el escáner, la impresora ni diálogos del sistema.
+- Ninguno cubre menús desplegados ni pantallas de otros sistemas: esos pasos quedan como marcador para pegar a mano.
 
 ## Solución de problemas
 
