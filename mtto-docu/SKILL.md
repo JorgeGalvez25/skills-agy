@@ -5,8 +5,10 @@ description: Estándar del departamento de mantenimiento para documentar una cor
 
 # Prompt estándar de documentación post-corrección (/mtto-docu)
 
-**Versión del estándar: 1.6 (07/12/2026)** · Responsable: jefe del departamento de mantenimiento.
+**Versión del estándar: 1.7 (16/12/2026)** · Responsable: jefe del departamento de mantenimiento.
 
+> Cambios de la 1.7: las capturas automáticas cubren también pantallas Android (Jetpack Compose o layouts XML).
+>
 > Cambios de la 1.6: las capturas automáticas cubren también C# WinForms y páginas web; `mtto-capturas` se distribuye e instala junto con este estándar; entrada por pull request (`PR <número>`) o commit cuando la rama ya se borró.
 >
 > Cambios de la 1.5: capturas automáticas opcionales con `/mtto-capturas` (pasos 3 y 4) y campo `imagen` en los pasos del detalle, que el generador inserta en lugar del marcador.
@@ -126,7 +128,7 @@ Reúne en **una sola** pregunta al desarrollador lo que no puedas obtener del c�
 | Script SQL | Hay cambio de BD sin `.sql` en el diff | Pedir la ruta |
 | Instalación | Algo del despliegue que el código no muestra | "Ninguna" |
 | Hallazgos de severidad Alta | Si el paso 2 encontró alguno | "¿Es intencional?" |
-| Capturas automáticas | Si existe la skill `mtto-capturas` y el detalle muestra formularios Delphi 7 (con `C:\Program Files (x86)\Borland\Delphi7\bin\dcc32.exe`), formularios C# WinForms (con MSBuild de Visual Studio o Build Tools) o páginas web (con Microsoft Edge) | "Sí, con datos simulados" |
+| Capturas automáticas | Si existe la skill `mtto-capturas` y el detalle muestra formularios Delphi 7 (con `C:\Program Files (x86)\Borland\Delphi7\bin\dcc32.exe`), formularios C# WinForms (con MSBuild de Visual Studio o Build Tools), páginas web (con Microsoft Edge) o pantallas Android, Compose o XML (con el SDK de Android en `%LOCALAPPDATA%\Android\Sdk`, su emulador y un JDK 17 o 21) | "Sí, con datos simulados" |
 
 Si todo está claro, no preguntes y continúa.
 
