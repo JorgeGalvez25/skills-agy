@@ -26,7 +26,7 @@ function Get-Tipo($a) {
   # Cierre de un cambio: carta de aceptación (cobrado) o conclusión del cambio (interno, aviso a Procesos)
   if ($x -match 'carta de aceptacion') { return 'carta' }
   if ($x -match 'conclusion del? cambio') { return 'conclusion' }
-  foreach ($t in 'entrega', 'estatus', 'rsp', 'cec', 'ldp') { if ($x -match "\b$t\b") { return $t } }
+  foreach ($t in 'entrega', 'estatus', 'rsp', 'cec', 'ldp', 'sdp', 'ide') { if ($x -match "\b$t\b") { return $t } }
   'otro'
 }
 

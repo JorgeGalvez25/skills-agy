@@ -11,7 +11,7 @@ Debe estar en la misma carpeta que ellas (`C:\Users\jorge\.gemini\config\skills\
 | `feriados-extra.json` | Días no laborables de la empresa que no son feriado de la LFT | Los mismos, a través de `fechas.js` |
 | `standup.js` | Parser único de los standups: línea → caso, tipo, código, etapa | `mtto-standup`, `mtto-rendimiento`, `canal.js` |
 | `canal.js` + `canal.md` | Caché compartida de #mtto y cómo actualizarla | `mtto-standup`, `mtto-fechas`, `mtto-quincenal`, `mtto-rendimiento` |
-| `correos.ps1` + `correos.js` + `correos.md` | Caché compartida de los correos de casos TT (Outlook) y cómo actualizarla y consultarla | `mtto-standup`, `mtto-fechas` |
+| `correos.ps1` + `correos.js` + `correos.md` | Caché compartida de los correos de casos TT (Outlook) y cómo actualizarla y consultarla | `mtto-standup`, `mtto-fechas`, `vtiger` (tablero de pruebas) |
 | `vtiger.js` | VTiger: lecturas directas (caso, varios casos, vista del caso, búsqueda, tablero, promesas de fallos, fallos atendidos del mes, VTQL paginado) y escrituras por la API de MelissaVirtual con confirmación y log, y alta de cambios (`registrar`). Credenciales en `%USERPROFILE%\.mtto\vtiger.json` | `vtiger`, `vtiger-registro`, `mtto-fechas`, `mtto-standup`, `mtto-aca`, `mtto-acuerdos`, `mtto-quincenal`, `mtto-rendimiento`, `rfallos` (y `mtto-docu`, opcional) |
 | `vocabulario.md` | Cómo leer los estatus | `mtto-fechas`, `mtto-quincenal` |
 

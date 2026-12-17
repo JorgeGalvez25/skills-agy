@@ -61,6 +61,12 @@ El controlador se elige solo: `Cambio` para cambios; `FalloTesting` si el fallo 
 - Los pasos intermedios van con `notificar=no` (el correo real ya salió o no aplica) y con la fecha de la evidencia (SDP para Pruebas, LDP para Liberado), nunca posteriores a la del paso siguiente; las `observaciones` dicen de dónde sale (p. ej. `SDP_enviada_10/12`).
 - Presenta la cadena completa en el preview y pide una sola confirmación para toda ella. Si un paso falla, detente ahí y reporta en qué estatus quedó el caso.
 
+**Actualizar el tablero de pruebas con los correos:** actualiza la caché y lee el periodo con `correos.ps1` y `correos.js estado` (ver `mtto-comun/correos.md`), y recorre los correos de cada caso del tablero en orden cronológico:
+- `sdp` (TT##### SDP): Pruebas (desde Codificando o Corrección de bugs: `integracion` → `pruebas tablero=pruebas`).
+- `ide` (TT##### IDE, el tester reporta errores): Corrección de bugs (`bugs fecha=<fecha del IDE>`, solo desde Pruebas; no envía correo). Se queda en Bugs hasta un SDP posterior, que lo regresa a Pruebas.
+- `ldp`: Liberado (`liberado`, solo desde Pruebas).
+- Si los correos del periodo ya llevan el caso a un estatus final (p. ej. IDE → SDP → LDP), arma la cadena completa con la fecha de cada correo para que quede el historial de fechas (cf_899 del IDE).
+
 **Flujo obligatorio:**
 
 1. Corre `mover` **sin** `--confirmar`. Solo arma la llamada y muestra el estado actual (`antes`), la ruta y los parámetros.

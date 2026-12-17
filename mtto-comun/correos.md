@@ -12,7 +12,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\jorge\.gemini\conf
 
 Sin `-Desde` relee desde 3 días antes del último correo guardado (si no hay caché, 120 días) y reemplaza lo de ese periodo (descarta lo anterior al inicio y deduplica por `id` al unir).
 Con `-Desde` relee desde ese día (úsalo si la skill necesita un periodo que la caché no cubre: ver `desde` en la caché). Imprime
-el periodo leído, los correos leídos, el total y las relaciones por tipo. El `tipo` sale del asunto: `alta-soporte`, `asignacion`, `solicitud`, `carta` (carta de aceptación), `conclusion` (conclusión del cambio), `entrega`, `estatus`, `rsp`, `cec`, `ldp` u `otro`. Si falla, Outlook debe estar abierto con esa cuenta.
+el periodo leído, los correos leídos, el total y las relaciones por tipo. El `tipo` sale del asunto: `alta-soporte`, `asignacion`, `solicitud`, `carta` (carta de aceptación), `conclusion` (conclusión del cambio), `entrega`, `estatus`, `rsp`, `cec`, `ldp`, `sdp` (se envía a pruebas), `ide` (el tester reporta errores) u `otro`. Si falla, Outlook debe estar abierto con esa cuenta.
 
 ## Consultar
 
