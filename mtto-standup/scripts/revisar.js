@@ -41,7 +41,7 @@ function habilesEntre(a, b) { // hábiles en (a, b]
 const RX_CANCELADO = /\bcancelad[oa]s?\b|\bcancelacion\b/i;
 // LDP: el tester liberó de pruebas. "En espera de LDP", "SDP enviada"... no son cierre.
 const esLdp = est => { const s = sinAcentos(est).toLowerCase(); return /\bldp\b|liberad[oa] de pruebas/.test(s) && !/espera|pendiente|falta|solicit|\bsdp\b/.test(s); };
-// FINPRU (fin de pruebas como tester) cierra la parte del tester; la LDP es solo del dueño del caso
+// FINPRU (fin de pruebas como tester) o LDP cierran la parte del tester
 const esCierre = est => /\bcec\b|cerrad|fin de pruebas/i.test(sinAcentos(est)) || RX_CANCELADO.test(sinAcentos(est)) || esLdp(est);
 
 // Rango de avance del estatus (5 = cierre; un cerrado que reaparece es retroceso)
@@ -379,9 +379,6 @@ try {
               ? `${it.tt} pasó de "${prev.estatus}" a "${it.estatus}" sin pasar por RSP. REVPR es para corregir observaciones del PR de un caso que ya pasó por RSP; el día en que quedó en RSP se anota con ese código.`
               : `${it.tt} pasó de "${prev.estatus}" a "${it.estatus}" sin pasar por RSP. Las pruebas con el tester empiezan después de RSP (cuando el cliente da por bueno el caso); el día en que quedó en RSP se anota con ese código.` });
         }
-        // LDP es solo del dueño del caso: quien lo probó como tester cierra con FINPRU
-        if (b === bHoy && it.codigo === 'LDP' && historial(it.tt).some(e => RX_COMO_TESTER.test(e)))
-          h.push({ regla: 'formato', tt: it.tt, detalle: `"${it.linea}": LDP es solo del dueño del caso; quien lo probó como tester cierra con FINPRU (sin evento).` });
         // El evento LDP lo publica el desarrollador responsable; quien lo probó como tester (PRU, ESPBUG) no
         if (it.tt && esLdp(it.estatus) && !historial(it.tt).some(e => RX_COMO_TESTER.test(e)) && !eventosC.some(e => e.tt === it.tt && /LDP|LIBERADO/.test(e.tipo)))
           h.push({ regla: 'evento', tt: it.tt, detalle: `${it.tt} dice "${it.estatus}" y no hay mensaje LDP en el canal.` });
@@ -488,7 +485,7 @@ try {
   }
   resultado.ttCompartidos = Object.entries(duenos).filter(([, s]) => s.size > 1)
     .map(([tt, s]) => ({ tt, colaboradores: [...s], ...(testers[tt] ? { tester: [...testers[tt]] } : {}) }));
-  // Carta de aceptación (cambio cobrado) o conclusión del cambio (interno) ya enviadas de los TT de la ventana
+  // Carta de aceptación (cambio cobrado) o conclusión del cambio (sin costo) ya enviadas de los TT de la ventana
   const ttVentana = new Set(Object.values(standups).flat().flatMap(s => s.bloques.flatMap(b => b.items.map(it => it.tt))).filter(Boolean));
   const cierresCambio = todosCorreos.filter(c => ['carta', 'conclusion'].includes(c.tipo) && !c.respuesta && ttVentana.has(c.tt) && c.fecha.slice(0, 10) <= iso(dia));
   if (cierresCambio.length) resultado.cierresCambio = cierresCambio.map(c => ({ tt: c.tt, tipo: c.tipo, fecha: dmy(diaCorreo(c)), de: c.de, asunto: c.asunto }));

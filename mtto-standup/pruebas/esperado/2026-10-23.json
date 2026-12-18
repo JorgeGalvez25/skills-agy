@@ -16,11 +16,6 @@
           "regla": "contador",
           "tt": "TT106800",
           "detalle": "TT106800: el contador pasó de x2 a x1."
-        },
-        {
-          "regla": "formato",
-          "tt": "TT107070",
-          "detalle": "\"TT107070 - C - LDP: liberado\": LDP es solo del dueño del caso; quien lo probó como tester cierra con FINPRU (sin evento)."
         }
       ],
       "estancados": [

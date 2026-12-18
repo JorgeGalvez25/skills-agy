@@ -16,7 +16,7 @@ Tipo: `C` cambio o mejora, `F` fallo, `AP` apoyo a soporte.
 | `rsp` | `RSP` | Revisión SCRUM Pendiente: el cliente dio por bueno; falta integrarlo a MAIN y las pruebas de la versión |
 | `revpr` | `REVPR` | Después de RSP, corrige el código por las observaciones al PR. No es cierre ni reapertura |
 | `pruebas` | `ACO`, `ESPLDP`, `BUGPRU` | Caso propio en integración a la versión (`ACO`: recibió el correo ACO, falta mandar la SDP) o en pruebas con el tester; sigue abierto hasta la LDP |
-| `tester` | `PRU`, `ESPBUG`, `FINPRU` | Caso de un compañero que este colaborador prueba |
+| `tester` | `PRU`, `ESPBUG`, `FINPRU` | Caso de un compañero que este colaborador prueba (puede cerrar su parte con `FINPRU` o `LDP`) |
 | `ldp` | `LDP` | El tester liberó de pruebas (cierre) |
 | `cierre` | `CEC`, Cancelado | Cierre sin pasar a RSP, incluidos los cancelados. "Probablemente se cancele" no cuenta |
 
@@ -37,9 +37,10 @@ Aplica a los casos en `entregado` (`ENT`, `EST`) y a los que esperan algo de sop
   - `CEC` si no hubo cambio de código: apoyo a soporte (`AP`), consulta, configuración, explicación, ajuste de datos o sin corrección.
   - Si no se sabe si hubo código, se pregunta.
 - **Cambios (`C`) tras 10 días naturales desde la entrega:** en cambios entregados (`ENT`, `EST`, `PIL`), el principal evaluador es el cliente y no se espera a la LDP. Si pasan **10 días naturales** desde la entrega (correo de entrega, `cf_1104` de VTiger o primer `ENT`) sin reportes de fallo ni atención de falla en los standups, el cambio se considera **limpio**:
-  - **Cambio cobrado** (cliente distinto de `IMAGENSOFT` en VTiger): recordar al colaborador mandar la **carta de aceptación al cliente** (y pasarlo a `RSP` si sigue en seguimiento).
-  - **Cambio interno** (cliente `IMAGENSOFT` en VTiger): recordar **informar a Evelyn de Procesos** que el cambio ya es encuestable y se puede hablar al cliente para validar su satisfacción con el proceso (y pasarlo a `RSP` si aplica).
-  - Si no consta el cliente en VTiger, incluir el recordatorio condicional con ambas opciones.
+  - **Cambio cobrado:** recordar al colaborador mandar la **carta de aceptación al cliente** (y pasarlo a `RSP` si sigue en seguimiento).
+  - **Cambio sin costo** (cliente externo): recordar **informar a Evelyn de Procesos** que el cambio ya es encuestable y se puede hablar al cliente para validar su satisfacción con el proceso (y pasarlo a `RSP` si aplica).
+  - **Cambio interno** (cliente `IMAGENSOFT` en VTiger): **no aplica encuesta ni carta**; no se recuerda avisar a Evelyn ni mandar carta, solo pasarlo a `RSP` si sigue en seguimiento.
+  - Si es de cliente externo y no consta si es cobrado o sin costo, incluir el recordatorio condicional con ambas opciones.
   - Aplica también cuando un cambio pasa a `RSP` tras irse limpio si no consta que ya se envió la carta o el aviso a Evelyn.
   - Consta con el correo del colaborador (tipo `carta`: «TT##### Entrega de carta de aceptación»; tipo `conclusion`: «TT##### Conclusión del cambio») en la caché de correos; `/mtto-standup` los devuelve en `cierresCambio`. Si ya está, no se recuerda.
 - **Soporte pidió tiempo para revisar** (lo dice su respuesta, un comentario o el standup) **o el fallo es intermitente** (se espera a que se repita):
