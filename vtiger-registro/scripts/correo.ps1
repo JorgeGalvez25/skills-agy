@@ -10,6 +10,7 @@ param(
   [string]$Folio,
   [string[]]$Corregir,
   [string]$Nombre,
+  [ValidateSet('', 'cambio', 'mejora', 'fallo')][string]$Tipo,
   [switch]$Pendientes,
   [int]$Dias = 3
 )
@@ -39,7 +40,15 @@ function TTde($m) { $t = [regex]::Match((Svn $m), '\d{8}_(TT\d+)').Groups[1].Val
 function Original($g) { $o = $g | Where-Object { $_.Subject -notmatch $re } | Sort-Object ReceivedTime | Select-Object -First 1; if ($o) { $o } else { $g | Sort-Object ReceivedTime | Select-Object -First 1 } }
 function Ultimo($g, $o) { $g | Where-Object { (Remitente $_) -eq (Remitente $o) } | Sort-Object ReceivedTime -Descending | Select-Object -First 1 }
 function Correo($r) { if ($r.AddressEntry.Type -eq 'EX') { $r.AddressEntry.GetExchangeUser().PrimarySmtpAddress } else { $r.Address } }
-function Tipo($m) { if ($m.Subject -match 'mejora') { 'mejora' } elseif ($m.Subject -match 'fallo|reporte de caso|^\s*\d{8}_TT\d+' -or (Svn $m) -match 'Reportes de Caso') { 'fallo' } else { 'cambio' } }
+function Tipo($m) {
+  $s = Svn $m
+  if ($s -match 'Reportes de Caso') { 'fallo' }
+  elseif ($s -match 'Cambios a Productos|Solicitudes de Cambios') { if ($m.Subject -match 'mejora' -or $s -match 'mejora') { 'mejora' } else { 'cambio' } }
+  elseif ($m.Subject -match 'mejora') { 'mejora' }
+  elseif ($m.Subject -match 'cambio') { 'cambio' }
+  elseif ($m.Subject -match 'fallo|reporte de caso|^\s*\d{8}_TT\d+') { 'fallo' }
+  else { 'cambio' }
+}
 function Svn($m, [switch]$Propia) {  # -Propia: solo el texto de la respuesta, sin el correo citado
   $b = $m.Body; if ($Propia) { $b = ($b -split '(?m)^\s*(De|From):\s')[0] }
   ([regex]::Match($b, 'svn://[^\r\n<>]+')).Value.Trim() -replace '\s*/\s*', '/'  # sin espacios sobrantes junto a las /
@@ -84,7 +93,7 @@ $de = Remitente $m
 $para = @(); $cc = @()
 foreach ($r in $m.Recipients) { if ($r.Type -eq 2) { $cc += Correo $r } elseif ($r.Type -eq 1) { $para += Correo $r } }
 $svn = SvnVigente $u $m
-$tipo = Tipo $m
+$tipo = if ($Tipo) { $Tipo } else { Tipo $m }
 
 if (-not $Folio -and -not $Corregir) {
   $o = [ordered]@{ asunto = $m.Subject; fecha = $m.ReceivedTime.ToString('yyyy-MM-dd HH:mm'); de = $de; para = $para; cc = $cc
@@ -138,4 +147,4 @@ $cuerpo
 "@
 $r.HTMLBody = [regex]::Replace($r.HTMLBody, '(<body[^>]*>(\s*<div[^>]*>)?)', { param($g) $g.Value + $texto }, 'IgnoreCase')
 $r.Save()
-"Borrador '$($r.Subject)' Para $de, CC $((@($r.Recipients) | Where-Object { $_.Type -eq 2 } | ForEach-Object { $_.Address }) -join '; ')$(if ($previos.Count) { ' - reemplazó el anterior' })"
+"Borrador ($tipo) '$($r.Subject)' Para $de, CC $((@($r.Recipients) | Where-Object { $_.Type -eq 2 } | ForEach-Object { $_.Address }) -join '; ')$(if ($previos.Count) { ' - reemplazó el anterior' })"

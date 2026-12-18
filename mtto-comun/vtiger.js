@@ -415,19 +415,16 @@ async function fichaRegistro(tt) {
   const [t] = await query(`SELECT * FROM HelpDesk WHERE ticket_no=${q(tt.toUpperCase())}`);
   if (!t) throw new Error(`No existe el caso ${tt}.`);
   const nombre = async (id, f) => id ? f(await retrieve(id)) : '';
-  const u = (await leerUsuarios())[t.assigned_user_id];
   const fallo = t.cf_867 === 'Fallo';
   const origen = await nombre(t.caso_origen, c => c.ticket_no);
-  const estatus = fallo ? t.cf_1084 : t.cf_1086;
-  // Soporte y origen, solo los que haya
-  const rel = [['Soporte', t.cf_1275], ['Origen', origen]].filter(([, v]) => v);
+  // Soporte y origen: si ambos son el mismo TT, se muestra solo Soporte
+  const rel = [['Soporte', t.cf_1275], ['Origen', origen && origen.toUpperCase() !== (t.cf_1275 || '').toUpperCase() ? origen : '']].filter(([, v]) => v);
   return [['Título', t.ticket_title],
     ['Tipo', [t.cf_867, fallo ? '' : t.cf_905].filter(Boolean).join(' · ') + (t.ticketcategories === 'Interno' ? ' (interno)' : '')],
     ['Cuenta / contacto', `${await nombre(t.parent_id, a => a.accountname)} / ${await nombre(t.contact_id, c => `${c.firstname} ${c.lastname}`.trim())}`],
     ['Módulo', t.cf_1663], ['Solicitante', t.cf_875],
     ...(rel.length ? [[rel.length === 2 ? 'Soporte / origen' : rel[0][0], rel.map(r => r[1]).join(' / ')]] : []),
-    // Melissa Virtual (19x64) es el asignado por omisión: solo se muestra el estatus
-    t.assigned_user_id === '19x64' ? ['Estatus', estatus] : ['Estatus / asignado', `${estatus} / ${u ? u.nombre : t.assigned_user_id}`]];
+    ['Prioridad', TRADUCE[t.ticketpriorities] || t.ticketpriorities]];
 }
 
 if (require.main === module) {
