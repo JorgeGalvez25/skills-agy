@@ -5,7 +5,7 @@ description: Genera el concentrado mensual de comisiones de Mantenimiento (Mante
 
 # Concentrado mensual de comisiones (/comisiones-final)
 
-Generas el archivo final con todas las comisiones del mes, con las mismas fórmulas y el mismo formato del mes anterior.
+Generas el archivo final con todas las comisiones del mes, con las mismas fórmulas y el mismo formato del mes anterior. La hoja Mejoras la genera la skill cada mes (Paso 2b).
 Si el Excel del mes ya existe, la skill solo deja el borrador del correo (ver el final). Va después de `/comisiones-internos` (que crea los `HorasCambioTT#####.xlsx`) y de que el usuario los haya revisado o editado.
 
 - **Carpeta de la skill:** `C:\Users\jorge\.gemini\config\skills\comisiones-final`.
@@ -40,7 +40,7 @@ Si el Excel del mes ya existe, la skill solo deja el borrador del correo (ver el
 
 **Pagos en partes** (filas 16 a 28): cuando el usuario reparte la comisión de un TT en varios meses, lo deja en el concentrado con `(Pago k de N)` al final del concepto (columna F) y el importe como `=(G*H)/N`. Antes de generar, el script revisa el concentrado del mes anterior y arrastra a este mes cada TT con k < N: mismo concepto con `(Pago k+1 de N)`, misma fecha, importe, porcentaje y reparto, y la fórmula `/N`. Al llegar al último pago (k = N) ya no se arrastra. Se mezclan con los TT nuevos y quedan ordenados por número de TT. Solo aplica a cambios internos.
 
-**Mejoras:** la hoja Mejoras y la fila 15 ("Mejora a productos i-Gas", con su reparto) se conservan exactas del mes anterior.
+**Mejoras:** la fila 15 ("Mejora a productos i-Gas", con su reparto) se conserva exacta del mes anterior. La hoja Mejoras ya no se arrastra: se regenera cada mes con 4 a 6 casos de los fallos atendidos que más puedan considerarse mejoras (Paso 2b), sin horas (las asigna el usuario), y queda **oculta**.
 
 Solo quedan visibles las filas con datos; las demás de cada tabla se ocultan.
 
@@ -81,6 +81,31 @@ Si falla:
 - `no está en CambiosProceso.xlsm`: pregunta al usuario el título del caso. No lo inventes.
 - `no tiene fechas en la columna D`: ese HorasCambio se generó sin fechas; pide al usuario la fecha del primer registro y escríbela en D2.
 - El archivo está abierto: pide al usuario que lo cierre y vuelve a correrlo.
+
+## Paso 2b — Hoja Mejoras (oculta)
+
+Sirve también por sí sola cuando el Excel del mes ya existe y solo falta esta hoja (no regeneres el concentrado).
+
+1. Obtén los fallos atendidos del mes (`YYYYMM` de la carpeta) con el mismo origen del reporte de VTiger "Relacion fallos atendidos" (`Reports&record=97`), usando el extractor de `/rfallos`, que no crea archivos:
+
+```powershell
+node "C:\Users\jorge\.gemini\config\skills\rfallos\scripts\extraer.js" <YYYYMM>
+```
+
+2. De `evaluables` elige de **4 a 6** casos que más puedan considerarse mejoras y no correcciones de un error evidente: funcionalidad que falta o se pide (apoyo a soporte para cambiar datos, detalles de un dispositivo, impresión o apps que deberían comportarse distinto, mejor recuperación ante fallas de comunicación). Descarta errores claros de cálculo, reportes o captura. No asignes horas.
+3. Escribe en el scratchpad un JSON con los títulos (de VTiger, en mayúsculas, sin espacios alrededor de los guiones y con un espacio entre el TT y el primer guion: `TT###### -CLIENTE-MÓDULO-DESCRIPCIÓN`):
+
+```json
+["TT107812 -EL TREBOL-APOYO A SOPORTE-CAMBIAR IMPORTES POR SUSTITUCION", "TT107698 -FELIX TERAN-SUNMI-DETALLES DIVERSOS CON SUNMI"]
+```
+
+4. Ejecútalo desde la carpeta del mes, con `run_command` (con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 240`). Reemplaza el contenido de B4:G17 de la hoja Mejoras (sin horas), conserva fórmulas y tarifas y la deja oculta; el resto del Excel no se toca:
+
+```powershell
+& 'C:\Users\jorge\.gemini\config\skills\comisiones-final\scripts\mejoras.ps1' -Lista '<ruta del JSON>'
+```
+
+Si el Excel está abierto, pide al usuario que lo cierre. Si Excel falla al arrancar (error COM), reintenta. En el chat lista los casos elegidos con una frase de por qué y recuerda que la hoja está oculta y las horas las captura el usuario.
 
 ## Paso 3 — Entregar (en el chat, breve)
 

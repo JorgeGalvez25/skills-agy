@@ -92,7 +92,7 @@ try {
   $ws.Range('A7:A9').EntireRow.Hidden = $true
   if ($r -gt 7) { $ws.Range("A7:A$($r-1)").EntireRow.Hidden = $false } else { $ws.Rows.Item(8).Hidden = $false }
 
-  # Cambios internos (la fila 15 de Mejoras y la hoja Mejoras se conservan del mes anterior)
+  # Cambios internos (la fila 15 de Mejoras se conserva del mes anterior; la hoja Mejoras se genera aparte con mejoras.ps1)
   $ws.Range('B16:H28').ClearContents() | Out-Null
   $ws.Range('J16:P28').ClearContents() | Out-Null
   for ($r = 16; $r -le 28; $r++) { $ws.Range("I$r").Formula = "=G$r*H$r" }
